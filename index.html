@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0284c7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>DO-5510 Live Telemetry</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+    .container { width: 100%; max-width: 540px; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 8px;
+    }
+    h1 { font-size: 1.2rem; margin: 0; }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #334155;
+    }
+    .badge.online { background: rgba(34, 197, 94, 0.2); color: var(--ok); }
+    .badge.offline { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      border: 1px solid #334155;
+    }
+    .card.alert {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.15);
+    }
+    .label { font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    .value { font-size: 2.2rem; font-weight: 700; color: var(--accent); }
+    .unit { font-size: 1rem; color: var(--muted); margin-left: 4px; }
+    .meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    button, a.btn {
+      flex: 1;
+      text-align: center;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      text-decoration: none;
+      background: #0284c7;
+      color: #fff;
+    }
+    button.secondary, a.btn.secondary { background: #334155; color: var(--text); }
+    #installBtn { display: none; }
+    .alert-banner {
+      display: none;
+      background: var(--danger);
+      color: #fff;
+      padding: 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>DO-5510 Field Unit</h1>
+      <span id="connBadge" class="badge offline">Connecting...</span>
+    </header>
+
+    <div id="alertBanner" class="alert-banner">
+      LOW DISSOLVED OXYGEN ALERT (&lt; 0.50 mg/L)
+    </div>
+
+    <div class="grid">
+      <div id="doCard" class="card">
+        <div class="label">Dissolved Oxygen</div>
+        <div><span id="doVal" class="value">--</span><span id="doUnit" class="unit">mg/L</span></div>
+      </div>
+      <div class="card">
+        <div class="label">Water Temperature</div>
+        <div><span id="tempVal" class="value">--</span><span id="tempUnit" class="unit">°C</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="meta">
+        <span>Last Reading: <strong id="tsVal">--</strong></span>
+        <span>Sensor: <strong id="freshVal">--</strong></span>
+      </div>
+      <div class="actions">
+        <button id="installBtn">Install App</button>
+        <a class="btn secondary" href="https://docs.google.com/spreadsheets/d/1k1Jd1wkjCyrihGUPXJHSIQZ5RcPOvEfpF4NF_dbYiY4/edit" target="_blank" rel="noopener">Open 15-Min Sheet Log</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(console.error);
+      });
+    }
+
+    let deferredPrompt;
+    const installBtn = document.getElementById("installBtn");
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = "inline-block";
+    });
+    installBtn.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = "none";
+    });
+
+    const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
+    const TOPIC = "aquaculture/do5510/telemetry";
+    const DO_ALERT_THRESHOLD = 0.50;
+
+    const connBadge = document.getElementById("connBadge");
+    const doVal = document.getElementById("doVal");
+    const doUnit = document.getElementById("doUnit");
+    const tempVal = document.getElementById("tempVal");
+    const tempUnit = document.getElementById("tempUnit");
+    const tsVal = document.getElementById("tsVal");
+    const freshVal = document.getElementById("freshVal");
+    const doCard = document.getElementById("doCard");
+    const alertBanner = document.getElementById("alertBanner");
+
+    const client = mqtt.connect(BROKER_URL, {
+      clientId: "pwa-do5510-" + Math.random().toString(16).slice(2, 8),
+      reconnectPeriod: 3000
+    });
+
+    client.on("connect", () => {
+      connBadge.textContent = "Live (MQTT)";
+      connBadge.className = "badge online";
+      client.subscribe(TOPIC);
+    });
+
+    client.on("offline", () => {
+      connBadge.textContent = "Offline";
+      connBadge.className = "badge offline";
+    });
+
+    client.on("message", (topic, message) => {
+      try {
+        const data = JSON.parse(message.toString());
+        if (data.do !== null && data.do !== undefined) {
+          doVal.textContent = Number(data.do).toFixed(2);
+          if (Number(data.do) < DO_ALERT_THRESHOLD) {
+            doCard.classList.add("alert");
+            alertBanner.style.display = "block";
+          } else {
+            doCard.classList.remove("alert");
+            alertBanner.style.display = "none";
+          }
+        }
+        if (data.do_unit) doUnit.textContent = data.do_unit;
+        if (data.temp !== null && data.temp !== undefined) {
+          tempVal.textContent = Number(data.temp).toFixed(2);
+        }
+        if (data.temp_unit) tempUnit.textContent = data.temp_unit === "C" ? "°C" : data.temp_unit;
+        tsVal.textContent = data.timestamp || "No NTP";
+        freshVal.textContent = data.fresh ? "Fresh" : "Stale";
+      } catch (err) {
+        console.error("Invalid telemetry JSON:", err);
+      }
+    });
+  </script>
+</body>
+</html>
