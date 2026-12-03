@@ -66,6 +66,7 @@
     }
     .label { font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
     .value { font-size: 2.2rem; font-weight: 700; color: var(--accent); }
+    .card.alert .value { color: #fca5a5; }
     .unit { font-size: 1rem; color: var(--muted); margin-left: 4px; }
     .meta {
       font-size: 0.85rem;
@@ -166,6 +167,8 @@
     const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
     const TOPIC = "aquaculture/do5510/telemetry";
     const DO_ALERT_THRESHOLD = 0.50;
+    const ALERT_COOLDOWN_MS = 60000;
+    let lastAlertAt = 0;
 
     const connBadge = document.getElementById("connBadge");
     const doVal = document.getElementById("doVal");
@@ -176,6 +179,32 @@
     const freshVal = document.getElementById("freshVal");
     const doCard = document.getElementById("doCard");
     const alertBanner = document.getElementById("alertBanner");
+
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
+    }
+
+    function playAlertBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 880;
+        gain.gain.value = 0.15;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => {
+          osc.stop();
+          ctx.close().catch(() => {});
+        }, 350);
+      } catch (e) {
+        // Ignore audio errors if blocked before user interaction
+      }
+    }
 
     const client = mqtt.connect(BROKER_URL, {
       clientId: "pwa-do5510-" + Math.random().toString(16).slice(2, 8),
@@ -196,11 +225,29 @@
     client.on("message", (topic, message) => {
       try {
         const data = JSON.parse(message.toString());
+        const currentUnit = data.do_unit || doUnit.textContent || "mg/L";
+        const isFresh = Boolean(data.fresh);
+
         if (data.do !== null && data.do !== undefined) {
-          doVal.textContent = Number(data.do).toFixed(2);
-          if (Number(data.do) < DO_ALERT_THRESHOLD) {
+          const numericDo = Number(data.do);
+          doVal.textContent = numericDo.toFixed(2);
+
+          if (!Number.isNaN(numericDo) && numericDo < DO_ALERT_THRESHOLD && isFresh) {
             doCard.classList.add("alert");
             alertBanner.style.display = "block";
+            alertBanner.textContent = `LOW DISSOLVED OXYGEN ALERT: ${numericDo.toFixed(2)} ${currentUnit} (< ${DO_ALERT_THRESHOLD.toFixed(2)} ${currentUnit})`;
+
+            const now = Date.now();
+            if (now - lastAlertAt >= ALERT_COOLDOWN_MS) {
+              lastAlertAt = now;
+              playAlertBeep();
+              if ("Notification" in window && Notification.permission === "granted") {
+                new Notification("Low Dissolved Oxygen Alert", {
+                  body: `DO is ${numericDo.toFixed(2)} ${currentUnit} (below ${DO_ALERT_THRESHOLD.toFixed(2)} ${currentUnit})`,
+                  icon: "./icons/icon-192.png"
+                });
+              }
+            }
           } else {
             doCard.classList.remove("alert");
             alertBanner.style.display = "none";
@@ -212,7 +259,7 @@
         }
         if (data.temp_unit) tempUnit.textContent = data.temp_unit === "C" ? "°C" : data.temp_unit;
         tsVal.textContent = data.timestamp || "No NTP";
-        freshVal.textContent = data.fresh ? "Fresh" : "Stale";
+        freshVal.textContent = isFresh ? "Fresh" : "Stale";
       } catch (err) {
         console.error("Invalid telemetry JSON:", err);
       }
