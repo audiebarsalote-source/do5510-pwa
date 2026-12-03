@@ -40,10 +40,26 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       gap: 8px;
+      flex-wrap: wrap;
+    }
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
     h1 { font-size: 1.2rem; margin: 0; }
+    .pond-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
     .badge {
       padding: 4px 10px;
       border-radius: 999px;
@@ -53,6 +69,33 @@
     }
     .badge.online { background: rgba(34, 197, 94, 0.2); color: var(--ok); }
     .badge.offline { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+    .pond-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .pond-bar label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .pond-input {
+      flex: 1;
+      min-width: 140px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .pond-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
     .grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -169,7 +212,10 @@
 <body>
   <div class="container">
     <header>
-      <h1>DO-5510 Field Unit</h1>
+      <div class="title-group">
+        <h1>DO-5510 Field Unit</h1>
+        <span id="pondBadge" class="pond-pill">Pond: A4A</span>
+      </div>
       <span id="connBadge" class="badge offline">Connecting...</span>
     </header>
 
@@ -192,6 +238,11 @@
       <div class="meta">
         <span>Last Reading: <strong id="tsVal">--</strong></span>
         <span>Sensor: <strong id="freshVal">--</strong></span>
+      </div>
+      <div class="pond-bar">
+        <label for="pondInput">Active Pond:</label>
+        <input id="pondInput" class="pond-input" type="text" maxlength="40" value="A4A" placeholder="Enter pond name (e.g. A4A)" />
+        <button id="savePondBtn" type="button" class="mini-btn">Save Pond</button>
       </div>
       <div class="actions">
         <button id="installBtn">Install App</button>
@@ -256,18 +307,25 @@
     const TOPIC = "aquaculture/do5510/telemetry";
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwOrKxF9nGEScan8JQkoAO-rBzu1eRop3ophcA7FvTqZayR4CcIHHKRZ-7_lOsn6gRX/exec";
 
+    const DEFAULT_POND_NAME = "A4A";
+    const POND_STORAGE_KEY = "do5510_active_pond_v1";
     const DO_ALERT_THRESHOLD = 0.50;
     const ALERT_COOLDOWN_MS = 60000;
     const MAX_STORED_POINTS = 5000;
     const ONE_YEAR_MS = 31536000000;
     const STORAGE_KEY = "do5510_points_v1";
 
+    let activePond = DEFAULT_POND_NAME;
     let lastAlertAt = 0;
     let showTempSeries = true;
     let selectedTf = "5m";
     let selectedWindowMs = 300000;
     let pointsBuffer = [];
+    let lastStatusExtra = "";
 
+    const pondBadge = document.getElementById("pondBadge");
+    const pondInput = document.getElementById("pondInput");
+    const savePondBtn = document.getElementById("savePondBtn");
     const connBadge = document.getElementById("connBadge");
     const doVal = document.getElementById("doVal");
     const doUnit = document.getElementById("doUnit");
@@ -282,6 +340,42 @@
     const clearChartBtn = document.getElementById("clearChartBtn");
     const chartStatus = document.getElementById("chartStatus");
     const tfButtons = Array.from(document.querySelectorAll(".tf-btn"));
+
+    function applyPondName(newName, persist = true) {
+      const cleaned = String(newName || "").trim() || DEFAULT_POND_NAME;
+      activePond = cleaned;
+      pondInput.value = cleaned;
+      pondBadge.textContent = `Pond: ${cleaned}`;
+      document.title = `${cleaned} • DO-5510 Live Telemetry`;
+      if (persist) {
+        try {
+          localStorage.setItem(POND_STORAGE_KEY, cleaned);
+        } catch (e) {
+          // Ignore storage quota errors
+        }
+      }
+      renderChartForTimeframe(lastStatusExtra);
+    }
+
+    function loadPondName() {
+      try {
+        const saved = localStorage.getItem(POND_STORAGE_KEY);
+        applyPondName(saved || DEFAULT_POND_NAME, false);
+      } catch (e) {
+        applyPondName(DEFAULT_POND_NAME, false);
+      }
+    }
+
+    savePondBtn.addEventListener("click", () => {
+      applyPondName(pondInput.value, true);
+    });
+
+    pondInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        applyPondName(pondInput.value, true);
+      }
+    });
 
     const ctx = document.getElementById("telemetryChart").getContext("2d");
     const telemetryChart = new Chart(ctx, {
@@ -420,6 +514,7 @@
     }
 
     function renderChartForTimeframe(extraMsg = "") {
+      lastStatusExtra = extraMsg;
       const nowMs = Date.now();
       const cutoffMs = nowMs - selectedWindowMs;
       const filtered = pointsBuffer.filter((pt) => pt.tsMs >= cutoffMs);
@@ -431,7 +526,7 @@
       telemetryChart.update();
 
       const suffix = extraMsg ? ` • ${extraMsg}` : "";
-      chartStatus.textContent = `Timeframe: ${selectedTf} • Showing ${filtered.length} point(s) (Saved: ${pointsBuffer.length})${suffix}`;
+      chartStatus.textContent = `Pond: ${activePond} • Timeframe: ${selectedTf} • Showing ${filtered.length} point(s) (Saved: ${pointsBuffer.length})${suffix}`;
     }
 
     function addTelemetryPoint(rawTs, doNum, tempNum, persist = true) {
@@ -439,12 +534,13 @@
       pointsBuffer.push({
         tsMs,
         rawTs: rawTs || "",
+        pond: activePond,
         doNum: Number.isNaN(Number(doNum)) ? NaN : Number(doNum),
         tempNum: Number.isNaN(Number(tempNum)) ? NaN : Number(tempNum)
       });
       normalizeAndPrunePoints();
       if (persist) savePointsToStorage();
-      renderChartForTimeframe();
+      renderChartForTimeframe(lastStatusExtra);
     }
 
     async function fetchSheetHistory() {
@@ -453,7 +549,7 @@
         return;
       }
       try {
-        chartStatus.textContent = `Timeframe: ${selectedTf} • Syncing history from Sheet...`;
+        chartStatus.textContent = `Pond: ${activePond} • Timeframe: ${selectedTf} • Syncing history from Sheet...`;
         const res = await fetch(WEB_APP_URL, { cache: "no-store" });
         const json = await res.json();
         if (!json.ok || !Array.isArray(json.rows)) {
@@ -476,7 +572,7 @@
         btn.classList.add("active");
         selectedTf = btn.dataset.tf;
         selectedWindowMs = Number(btn.dataset.ms);
-        renderChartForTimeframe();
+        renderChartForTimeframe(lastStatusExtra);
       });
     });
 
@@ -524,6 +620,7 @@
       }
     }
 
+    loadPondName();
     loadPointsFromStorage();
     normalizeAndPrunePoints();
     renderChartForTimeframe();
@@ -548,6 +645,10 @@
     client.on("message", (topic, message) => {
       try {
         const data = JSON.parse(message.toString());
+        if (data.pond && String(data.pond).trim()) {
+          applyPondName(String(data.pond).trim(), true);
+        }
+
         const currentUnit = data.do_unit || doUnit.textContent || "mg/L";
         const isFresh = Boolean(data.fresh);
         let numericDo = NaN;
@@ -560,14 +661,14 @@
           if (!Number.isNaN(numericDo) && numericDo < DO_ALERT_THRESHOLD && isFresh) {
             doCard.classList.add("alert");
             alertBanner.style.display = "block";
-            alertBanner.textContent = `LOW DISSOLVED OXYGEN ALERT: ${numericDo.toFixed(2)} ${currentUnit} (< ${DO_ALERT_THRESHOLD.toFixed(2)} ${currentUnit})`;
+            alertBanner.textContent = `[${activePond}] LOW DISSOLVED OXYGEN ALERT: ${numericDo.toFixed(2)} ${currentUnit} (< ${DO_ALERT_THRESHOLD.toFixed(2)} ${currentUnit})`;
 
             const now = Date.now();
             if (now - lastAlertAt >= ALERT_COOLDOWN_MS) {
               lastAlertAt = now;
               playAlertBeep();
               if ("Notification" in window && Notification.permission === "granted") {
-                new Notification("Low Dissolved Oxygen Alert", {
+                new Notification(`${activePond} • Low Dissolved Oxygen Alert`, {
                   body: `DO is ${numericDo.toFixed(2)} ${currentUnit} (below ${DO_ALERT_THRESHOLD.toFixed(2)} ${currentUnit})`,
                   icon: "./icons/icon-192.png"
                 });
