@@ -218,7 +218,12 @@
 
     const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
     const TOPIC = "aquaculture/do5510/telemetry";
-    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQUxBO1ZJYZAwp6fv5Gd3ecvkRQ0fvBuQRjg9EFplq2qS2r8oNtOQLxyxMPsKBbWPUVk6OJQt4vxR4V/pub?gid=0&single=true&output=csv";
+    const SHEET_ID = "1k1Jd1wkjCyrihGUPXJHSIQZ5RcPOvEfpF4NF_dbYiY4";
+    const SHEET_TAB = "Telemetry";
+    const CSV_ENDPOINTS = [
+      "https://docs.google.com/spreadsheets/d/e/2PACX-1vQUxBO1ZJYZAwp6fv5Gd3ecvkRQ0fvBuQRjg9EFplq2qS2r8oNtOQLxyxMPsKBbWPUVk6OJQt4vxR4V/pub?gid=0&single=true&output=csv",
+      `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_TAB)}`
+    ];
 
     const DO_ALERT_THRESHOLD = 0.50;
     const ALERT_COOLDOWN_MS = 60000;
@@ -396,13 +401,33 @@
       telemetryChart.update();
     }
 
+    async function fetchCsvWithFallback() {
+      let lastError = "Unknown error";
+      for (const baseUrl of CSV_ENDPOINTS) {
+        try {
+          const sep = baseUrl.includes("?") ? "&" : "?";
+          const resp = await fetch(`${baseUrl}${sep}_=${Date.now()}`, { cache: "no-store" });
+          if (!resp.ok) {
+            lastError = `HTTP ${resp.status}`;
+            continue;
+          }
+          const text = await resp.text();
+          if (text.trim().startsWith("<!DOCTYPE") || text.trim().startsWith("<html")) {
+            lastError = "HTML login/error page returned";
+            continue;
+          }
+          return text;
+        } catch (err) {
+          lastError = err.message || "Network/CORS error";
+        }
+      }
+      throw new Error(lastError);
+    }
+
     async function loadSheetHistory() {
       chartStatus.textContent = "Loading historical logs from Telemetry sheet...";
       try {
-        const sep = SHEET_CSV_URL.includes("?") ? "&" : "?";
-        const resp = await fetch(`${SHEET_CSV_URL}${sep}_=${Date.now()}`, { cache: "no-store" });
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        const csvText = await resp.text();
+        const csvText = await fetchCsvWithFallback();
         const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
         if (lines.length <= 1) {
           chartStatus.textContent = "No historical rows found in Telemetry sheet.";
@@ -439,7 +464,7 @@
         chartStatus.textContent = `Loaded ${loadedCount} historical points (DO col ${colMap.doIdx + 1}, Temp col ${colMap.tempIdx + 1}).`;
       } catch (err) {
         console.error("Failed to load sheet history:", err);
-        chartStatus.textContent = "History unavailable — check Sheet Publish settings or wait for live MQTT.";
+        chartStatus.textContent = `History unavailable (${err.message}) — check Sheet sharing/publish settings.`;
       }
     }
 
