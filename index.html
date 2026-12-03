@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0284c7" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>DO-5510 Live Telemetry</title>
+  <title>A4A • DO-5510 Live Telemetry</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
@@ -74,7 +74,7 @@
       gap: 8px;
       align-items: center;
       flex-wrap: wrap;
-      margin-top: 8px;
+      margin-top: 10px;
     }
     .pond-bar label {
       font-size: 0.82rem;
@@ -220,7 +220,7 @@
     </header>
 
     <div id="alertBanner" class="alert-banner">
-      LOW DISSOLVED OXYGEN ALERT (&lt; 0.50 mg/L)
+      [A4A] LOW DISSOLVED OXYGEN ALERT (&lt; 0.50 mg/L)
     </div>
 
     <div class="grid">
@@ -283,8 +283,21 @@
 
   <script>
     if ("serviceWorker" in navigator) {
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(console.error);
+        navigator.serviceWorker
+          .register("./sw.js", { updateViaCache: "none" })
+          .then((reg) => {
+            reg.update();
+            setInterval(() => reg.update(), 60000);
+          })
+          .catch(console.error);
       });
     }
 
@@ -529,12 +542,13 @@
       chartStatus.textContent = `Pond: ${activePond} • Timeframe: ${selectedTf} • Showing ${filtered.length} point(s) (Saved: ${pointsBuffer.length})${suffix}`;
     }
 
-    function addTelemetryPoint(rawTs, doNum, tempNum, persist = true) {
+    function addTelemetryPoint(rawTs, doNum, tempNum, persist = true, pondTag = "") {
       const tsMs = parseTimestampMs(rawTs);
+      const resolvedPond = String(pondTag || activePond || DEFAULT_POND_NAME).trim();
       pointsBuffer.push({
         tsMs,
         rawTs: rawTs || "",
-        pond: activePond,
+        pond: resolvedPond,
         doNum: Number.isNaN(Number(doNum)) ? NaN : Number(doNum),
         tempNum: Number.isNaN(Number(tempNum)) ? NaN : Number(tempNum)
       });
@@ -557,7 +571,7 @@
           return;
         }
         for (const r of json.rows) {
-          addTelemetryPoint(r.timestamp, r.do, r.temp, false);
+          addTelemetryPoint(r.timestamp, r.do, r.temp, false, r.pond || activePond);
         }
         savePointsToStorage();
         renderChartForTimeframe(`Synced ${json.rows.length} sheet row(s)`);
@@ -645,8 +659,9 @@
     client.on("message", (topic, message) => {
       try {
         const data = JSON.parse(message.toString());
-        if (data.pond && String(data.pond).trim()) {
-          applyPondName(String(data.pond).trim(), true);
+        const msgPond = data.pond && String(data.pond).trim() ? String(data.pond).trim() : "";
+        if (msgPond) {
+          applyPondName(msgPond, true);
         }
 
         const currentUnit = data.do_unit || doUnit.textContent || "mg/L";
@@ -689,7 +704,7 @@
         freshVal.textContent = isFresh ? "Fresh" : "Stale";
 
         if (!Number.isNaN(numericDo) || !Number.isNaN(numericTemp)) {
-          addTelemetryPoint(data.timestamp, numericDo, numericTemp, true);
+          addTelemetryPoint(data.timestamp, numericDo, numericTemp, true, msgPond || activePond);
         }
       } catch (err) {
         console.error("Invalid telemetry JSON:", err);
