@@ -138,11 +138,6 @@
       height: 230px;
       width: 100%;
     }
-    .chart-status {
-      font-size: 0.75rem;
-      color: var(--muted);
-      margin-top: 8px;
-    }
   </style>
 </head>
 <body>
@@ -180,9 +175,8 @@
 
     <div class="card">
       <div class="chart-header">
-        <div class="label" style="margin: 0;">Trend (Sheet History + Live MQTT)</div>
+        <div class="label" style="margin: 0;">Live Trend (DO &amp; Temperature)</div>
         <div class="chart-controls">
-          <button id="reloadHistoryBtn" type="button" class="mini-btn">Reload Log</button>
           <button id="toggleSeriesBtn" type="button" class="mini-btn">DO Only</button>
           <button id="clearChartBtn" type="button" class="mini-btn">Clear</button>
         </div>
@@ -190,7 +184,6 @@
       <div class="chart-wrap">
         <canvas id="telemetryChart"></canvas>
       </div>
-      <div id="chartStatus" class="chart-status">Loading historical logs...</div>
     </div>
   </div>
 
@@ -218,16 +211,9 @@
 
     const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
     const TOPIC = "aquaculture/do5510/telemetry";
-    const SHEET_ID = "1k1Jd1wkjCyrihGUPXJHSIQZ5RcPOvEfpF4NF_dbYiY4";
-    const SHEET_TAB = "Telemetry";
-    const CSV_ENDPOINTS = [
-      "https://docs.google.com/spreadsheets/d/e/2PACX-1vQUxBO1ZJYZAwp6fv5Gd3ecvkRQ0fvBuQRjg9EFplq2qS2r8oNtOQLxyxMPsKBbWPUVk6OJQt4vxR4V/pub?gid=0&single=true&output=csv",
-      `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_TAB)}`
-    ];
-
     const DO_ALERT_THRESHOLD = 0.50;
     const ALERT_COOLDOWN_MS = 60000;
-    const MAX_POINTS = 40;
+    const MAX_POINTS = 30;
     let lastAlertAt = 0;
     let showTempSeries = true;
 
@@ -240,10 +226,8 @@
     const freshVal = document.getElementById("freshVal");
     const doCard = document.getElementById("doCard");
     const alertBanner = document.getElementById("alertBanner");
-    const reloadHistoryBtn = document.getElementById("reloadHistoryBtn");
     const toggleSeriesBtn = document.getElementById("toggleSeriesBtn");
     const clearChartBtn = document.getElementById("clearChartBtn");
-    const chartStatus = document.getElementById("chartStatus");
 
     const ctx = document.getElementById("telemetryChart").getContext("2d");
     const telemetryChart = new Chart(ctx, {
@@ -329,148 +313,22 @@
       if (!rawTs) {
         return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       }
-      const str = String(rawTs).trim();
-      if (str.includes("T")) {
-        const timePart = str.split("T")[1] || "";
-        return timePart.split(".")[0];
-      }
-      const parts = str.split(" ");
-      return parts.length > 1 ? parts[1] : str;
-    }
-
-    function parseCsvLine(line) {
-      const result = [];
-      let current = "";
-      let inQuotes = false;
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (ch === '"') {
-          if (inQuotes && line[i + 1] === '"') {
-            current += '"';
-            i++;
-          } else {
-            inQuotes = !inQuotes;
-          }
-        } else if (ch === "," && !inQuotes) {
-          result.push(current.trim());
-          current = "";
-        } else {
-          current += ch;
-        }
-      }
-      result.push(current.trim());
-      return result;
-    }
-
-    function resolveColumnMap(headerCols) {
-      const lower = headerCols.map((h) => h.toLowerCase());
-      const tsIdx = lower.findIndex((h) => h.includes("time") || h.includes("date"));
-      const doIdx = lower.findIndex((h) => h.includes("do") || h.includes("oxygen"));
-      const tempIdx = lower.findIndex((h) => h.includes("temp"));
-      const ageIdx = lower.findIndex((h) => h.includes("age"));
-
-      return {
-        tsIdx: tsIdx >= 0 ? tsIdx : 0,
-        doIdx: doIdx >= 0 ? doIdx : 1,
-        tempIdx: tempIdx >= 0 ? tempIdx : 2,
-        ageIdx: ageIdx >= 0 ? ageIdx : -1
-      };
+      const parts = String(rawTs).trim().split(" ");
+      return parts.length > 1 ? parts[1] : String(rawTs);
     }
 
     function pushChartPoint(label, doNum, tempNum) {
-      const doValClean = Number.isNaN(doNum) ? null : doNum;
-      const tempValClean = Number.isNaN(tempNum) ? null : tempNum;
-      const labels = telemetryChart.data.labels;
-      const lastIdx = labels.length - 1;
+      telemetryChart.data.labels.push(label);
+      telemetryChart.data.datasets[0].data.push(Number.isNaN(doNum) ? null : doNum);
+      telemetryChart.data.datasets[1].data.push(DO_ALERT_THRESHOLD);
+      telemetryChart.data.datasets[2].data.push(Number.isNaN(tempNum) ? null : tempNum);
 
-      if (lastIdx >= 0 && labels[lastIdx] === label) {
-        telemetryChart.data.datasets[0].data[lastIdx] = doValClean;
-        telemetryChart.data.datasets[1].data[lastIdx] = DO_ALERT_THRESHOLD;
-        telemetryChart.data.datasets[2].data[lastIdx] = tempValClean;
-      } else {
-        labels.push(label);
-        telemetryChart.data.datasets[0].data.push(doValClean);
-        telemetryChart.data.datasets[1].data.push(DO_ALERT_THRESHOLD);
-        telemetryChart.data.datasets[2].data.push(tempValClean);
-
-        if (labels.length > MAX_POINTS) {
-          labels.shift();
-          telemetryChart.data.datasets.forEach((ds) => ds.data.shift());
-        }
+      if (telemetryChart.data.labels.length > MAX_POINTS) {
+        telemetryChart.data.labels.shift();
+        telemetryChart.data.datasets.forEach((ds) => ds.data.shift());
       }
       telemetryChart.update();
     }
-
-    async function fetchCsvWithFallback() {
-      let lastError = "Unknown error";
-      for (const baseUrl of CSV_ENDPOINTS) {
-        try {
-          const sep = baseUrl.includes("?") ? "&" : "?";
-          const resp = await fetch(`${baseUrl}${sep}_=${Date.now()}`, { cache: "no-store" });
-          if (!resp.ok) {
-            lastError = `HTTP ${resp.status}`;
-            continue;
-          }
-          const text = await resp.text();
-          if (text.trim().startsWith("<!DOCTYPE") || text.trim().startsWith("<html")) {
-            lastError = "HTML login/error page returned";
-            continue;
-          }
-          return text;
-        } catch (err) {
-          lastError = err.message || "Network/CORS error";
-        }
-      }
-      throw new Error(lastError);
-    }
-
-    async function loadSheetHistory() {
-      chartStatus.textContent = "Loading historical logs from Telemetry sheet...";
-      try {
-        const csvText = await fetchCsvWithFallback();
-        const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
-        if (lines.length <= 1) {
-          chartStatus.textContent = "No historical rows found in Telemetry sheet.";
-          return;
-        }
-
-        const colMap = resolveColumnMap(parseCsvLine(lines[0]));
-        const recentLines = lines.slice(1).slice(-MAX_POINTS);
-
-        telemetryChart.data.labels = [];
-        telemetryChart.data.datasets.forEach((ds) => { ds.data = []; });
-
-        let loadedCount = 0;
-        let lastRow = null;
-
-        for (const line of recentLines) {
-          const cols = parseCsvLine(line);
-          const rawTs = cols[colMap.tsIdx] || "";
-          const doNum = Number(cols[colMap.doIdx]);
-          const tempNum = Number(cols[colMap.tempIdx]);
-
-          if (Number.isNaN(doNum) && Number.isNaN(tempNum)) continue;
-          pushChartPoint(formatShortTime(rawTs), doNum, tempNum);
-          loadedCount++;
-          lastRow = { rawTs, doNum, tempNum };
-        }
-
-        if (lastRow && tsVal.textContent === "--") {
-          tsVal.textContent = lastRow.rawTs || "--";
-          if (!Number.isNaN(lastRow.doNum)) doVal.textContent = lastRow.doNum.toFixed(2);
-          if (!Number.isNaN(lastRow.tempNum)) tempVal.textContent = lastRow.tempNum.toFixed(2);
-        }
-
-        chartStatus.textContent = `Loaded ${loadedCount} historical points (DO col ${colMap.doIdx + 1}, Temp col ${colMap.tempIdx + 1}).`;
-      } catch (err) {
-        console.error("Failed to load sheet history:", err);
-        chartStatus.textContent = `History unavailable (${err.message}) — check Sheet sharing/publish settings.`;
-      }
-    }
-
-    reloadHistoryBtn.addEventListener("click", () => {
-      loadSheetHistory();
-    });
 
     toggleSeriesBtn.addEventListener("click", () => {
       showTempSeries = !showTempSeries;
@@ -484,7 +342,6 @@
       telemetryChart.data.labels = [];
       telemetryChart.data.datasets.forEach((ds) => { ds.data = []; });
       telemetryChart.update();
-      chartStatus.textContent = "Chart cleared. New MQTT readings or Reload Log will populate it.";
     });
 
     if ("Notification" in window && Notification.permission === "default") {
@@ -573,14 +430,11 @@
 
         if (!Number.isNaN(numericDo) || !Number.isNaN(numericTemp)) {
           pushChartPoint(formatShortTime(data.timestamp), numericDo, numericTemp);
-          chartStatus.textContent = `Updated live via MQTT at ${formatShortTime(data.timestamp)}.`;
         }
       } catch (err) {
         console.error("Invalid telemetry JSON:", err);
       }
     });
-
-    loadSheetHistory();
   </script>
 </body>
 </html>
