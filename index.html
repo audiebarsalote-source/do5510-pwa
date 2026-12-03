@@ -35,7 +35,7 @@
       display: flex;
       justify-content: center;
     }
-    .container { width: 100%; max-width: 540px; }
+    .container { width: 100%; max-width: 560px; }
     header {
       display: flex;
       justify-content: space-between;
@@ -133,10 +133,36 @@
       background: #334155;
       color: var(--text);
     }
+    .tf-bar {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .tf-btn {
+      flex: none;
+      padding: 5px 8px;
+      font-size: 0.74rem;
+      border-radius: 7px;
+      background: #0f172a;
+      color: var(--muted);
+      border: 1px solid #334155;
+      font-weight: 600;
+    }
+    .tf-btn.active {
+      background: #0284c7;
+      color: #fff;
+      border-color: #38bdf8;
+    }
     .chart-wrap {
       position: relative;
       height: 230px;
       width: 100%;
+    }
+    .chart-status {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 8px;
     }
   </style>
 </head>
@@ -175,15 +201,32 @@
 
     <div class="card">
       <div class="chart-header">
-        <div class="label" style="margin: 0;">Live Trend (DO &amp; Temperature)</div>
+        <div class="label" style="margin: 0;">Trend (History + Live MQTT)</div>
         <div class="chart-controls">
+          <button id="reloadHistoryBtn" type="button" class="mini-btn">Sync Sheet</button>
           <button id="toggleSeriesBtn" type="button" class="mini-btn">DO Only</button>
           <button id="clearChartBtn" type="button" class="mini-btn">Clear</button>
         </div>
       </div>
+
+      <div id="tfBar" class="tf-bar" aria-label="Timeframe selector">
+        <button type="button" class="tf-btn" data-tf="1m" data-ms="60000">1m</button>
+        <button type="button" class="tf-btn active" data-tf="5m" data-ms="300000">5m</button>
+        <button type="button" class="tf-btn" data-tf="10m" data-ms="600000">10m</button>
+        <button type="button" class="tf-btn" data-tf="15m" data-ms="900000">15m</button>
+        <button type="button" class="tf-btn" data-tf="30m" data-ms="1800000">30m</button>
+        <button type="button" class="tf-btn" data-tf="1h" data-ms="3600000">1hr</button>
+        <button type="button" class="tf-btn" data-tf="4h" data-ms="14400000">4hrs</button>
+        <button type="button" class="tf-btn" data-tf="1d" data-ms="86400000">1day</button>
+        <button type="button" class="tf-btn" data-tf="1w" data-ms="604800000">1week</button>
+        <button type="button" class="tf-btn" data-tf="1mo" data-ms="2592000000">1month</button>
+        <button type="button" class="tf-btn" data-tf="1y" data-ms="31536000000">1year</button>
+      </div>
+
       <div class="chart-wrap">
         <canvas id="telemetryChart"></canvas>
       </div>
+      <div id="chartStatus" class="chart-status">Loading saved &amp; historical points...</div>
     </div>
   </div>
 
@@ -211,11 +254,19 @@
 
     const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
     const TOPIC = "aquaculture/do5510/telemetry";
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwOrKxF9nGEScan8JQkoAO-rBzu1eRop3ophcA7FvTqZayR4CcIHHKRZ-7_lOsn6gRX/exec";
+
     const DO_ALERT_THRESHOLD = 0.50;
     const ALERT_COOLDOWN_MS = 60000;
-    const MAX_POINTS = 30;
+    const MAX_STORED_POINTS = 5000;
+    const ONE_YEAR_MS = 31536000000;
+    const STORAGE_KEY = "do5510_points_v1";
+
     let lastAlertAt = 0;
     let showTempSeries = true;
+    let selectedTf = "5m";
+    let selectedWindowMs = 300000;
+    let pointsBuffer = [];
 
     const connBadge = document.getElementById("connBadge");
     const doVal = document.getElementById("doVal");
@@ -226,8 +277,11 @@
     const freshVal = document.getElementById("freshVal");
     const doCard = document.getElementById("doCard");
     const alertBanner = document.getElementById("alertBanner");
+    const reloadHistoryBtn = document.getElementById("reloadHistoryBtn");
     const toggleSeriesBtn = document.getElementById("toggleSeriesBtn");
     const clearChartBtn = document.getElementById("clearChartBtn");
+    const chartStatus = document.getElementById("chartStatus");
+    const tfButtons = Array.from(document.querySelectorAll(".tf-btn"));
 
     const ctx = document.getElementById("telemetryChart").getContext("2d");
     const telemetryChart = new Chart(ctx, {
@@ -309,26 +363,126 @@
       }
     });
 
-    function formatShortTime(rawTs) {
-      if (!rawTs) {
-        return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      }
-      const parts = String(rawTs).trim().split(" ");
-      return parts.length > 1 ? parts[1] : String(rawTs);
+    function parseTimestampMs(rawTs) {
+      if (!rawTs) return Date.now();
+      const normalized = String(rawTs).trim().replace(" ", "T");
+      const parsed = Date.parse(normalized);
+      return Number.isNaN(parsed) ? Date.now() : parsed;
     }
 
-    function pushChartPoint(label, doNum, tempNum) {
-      telemetryChart.data.labels.push(label);
-      telemetryChart.data.datasets[0].data.push(Number.isNaN(doNum) ? null : doNum);
-      telemetryChart.data.datasets[1].data.push(DO_ALERT_THRESHOLD);
-      telemetryChart.data.datasets[2].data.push(Number.isNaN(tempNum) ? null : tempNum);
-
-      if (telemetryChart.data.labels.length > MAX_POINTS) {
-        telemetryChart.data.labels.shift();
-        telemetryChart.data.datasets.forEach((ds) => ds.data.shift());
+    function formatLabelForTf(tsMs, tf) {
+      const d = new Date(tsMs);
+      if (tf === "1m" || tf === "5m" || tf === "10m" || tf === "15m" || tf === "30m") {
+        return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       }
+      if (tf === "1h" || tf === "4h" || tf === "1d") {
+        return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      }
+      return d.toLocaleDateString([], { month: "short", day: "numeric" });
+    }
+
+    function savePointsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(pointsBuffer));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+    }
+
+    function loadPointsFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          pointsBuffer = parsed.filter(pt => pt && typeof pt.tsMs === "number");
+        }
+      } catch (e) {
+        pointsBuffer = [];
+      }
+    }
+
+    function normalizeAndPrunePoints() {
+      pointsBuffer.sort((a, b) => a.tsMs - b.tsMs);
+      const deduped = [];
+      for (const pt of pointsBuffer) {
+        const prev = deduped[deduped.length - 1];
+        if (prev && prev.tsMs === pt.tsMs) {
+          deduped[deduped.length - 1] = pt;
+        } else {
+          deduped.push(pt);
+        }
+      }
+      const minKeepMs = Date.now() - ONE_YEAR_MS;
+      pointsBuffer = deduped
+        .filter(pt => pt.tsMs >= minKeepMs)
+        .slice(-MAX_STORED_POINTS);
+    }
+
+    function renderChartForTimeframe(extraMsg = "") {
+      const nowMs = Date.now();
+      const cutoffMs = nowMs - selectedWindowMs;
+      const filtered = pointsBuffer.filter((pt) => pt.tsMs >= cutoffMs);
+
+      telemetryChart.data.labels = filtered.map((pt) => formatLabelForTf(pt.tsMs, selectedTf));
+      telemetryChart.data.datasets[0].data = filtered.map((pt) => Number.isNaN(pt.doNum) ? null : pt.doNum);
+      telemetryChart.data.datasets[1].data = filtered.map(() => DO_ALERT_THRESHOLD);
+      telemetryChart.data.datasets[2].data = filtered.map((pt) => Number.isNaN(pt.tempNum) ? null : pt.tempNum);
       telemetryChart.update();
+
+      const suffix = extraMsg ? ` • ${extraMsg}` : "";
+      chartStatus.textContent = `Timeframe: ${selectedTf} • Showing ${filtered.length} point(s) (Saved: ${pointsBuffer.length})${suffix}`;
     }
+
+    function addTelemetryPoint(rawTs, doNum, tempNum, persist = true) {
+      const tsMs = parseTimestampMs(rawTs);
+      pointsBuffer.push({
+        tsMs,
+        rawTs: rawTs || "",
+        doNum: Number.isNaN(Number(doNum)) ? NaN : Number(doNum),
+        tempNum: Number.isNaN(Number(tempNum)) ? NaN : Number(tempNum)
+      });
+      normalizeAndPrunePoints();
+      if (persist) savePointsToStorage();
+      renderChartForTimeframe();
+    }
+
+    async function fetchSheetHistory() {
+      if (!WEB_APP_URL) {
+        renderChartForTimeframe("Local cache active");
+        return;
+      }
+      try {
+        chartStatus.textContent = `Timeframe: ${selectedTf} • Syncing history from Sheet...`;
+        const res = await fetch(WEB_APP_URL, { cache: "no-store" });
+        const json = await res.json();
+        if (!json.ok || !Array.isArray(json.rows)) {
+          renderChartForTimeframe("Sheet sync returned no rows");
+          return;
+        }
+        for (const r of json.rows) {
+          addTelemetryPoint(r.timestamp, r.do, r.temp, false);
+        }
+        savePointsToStorage();
+        renderChartForTimeframe(`Synced ${json.rows.length} sheet row(s)`);
+      } catch (err) {
+        renderChartForTimeframe("Using saved local points (Sheet sync offline/blocked)");
+      }
+    }
+
+    tfButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tfButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedTf = btn.dataset.tf;
+        selectedWindowMs = Number(btn.dataset.ms);
+        renderChartForTimeframe();
+      });
+    });
+
+    reloadHistoryBtn.addEventListener("click", () => {
+      fetchSheetHistory();
+    });
 
     toggleSeriesBtn.addEventListener("click", () => {
       showTempSeries = !showTempSeries;
@@ -339,9 +493,9 @@
     });
 
     clearChartBtn.addEventListener("click", () => {
-      telemetryChart.data.labels = [];
-      telemetryChart.data.datasets.forEach((ds) => { ds.data = []; });
-      telemetryChart.update();
+      pointsBuffer = [];
+      localStorage.removeItem(STORAGE_KEY);
+      renderChartForTimeframe("Cleared saved & chart points");
     });
 
     if ("Notification" in window && Notification.permission === "default") {
@@ -369,6 +523,11 @@
         // Ignore audio errors if blocked before user interaction
       }
     }
+
+    loadPointsFromStorage();
+    normalizeAndPrunePoints();
+    renderChartForTimeframe();
+    fetchSheetHistory();
 
     const client = mqtt.connect(BROKER_URL, {
       clientId: "pwa-do5510-" + Math.random().toString(16).slice(2, 8),
@@ -429,7 +588,7 @@
         freshVal.textContent = isFresh ? "Fresh" : "Stale";
 
         if (!Number.isNaN(numericDo) || !Number.isNaN(numericTemp)) {
-          pushChartPoint(formatShortTime(data.timestamp), numericDo, numericTemp);
+          addTelemetryPoint(data.timestamp, numericDo, numericTemp, true);
         }
       } catch (err) {
         console.error("Invalid telemetry JSON:", err);
