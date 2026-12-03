@@ -10,6 +10,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -17,11 +18,15 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
+      --temp: #fbbf24;
       --ok: #22c55e;
       --warn: #f59e0b;
       --danger: #ef4444;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
     body {
       margin: 0;
       padding: 16px;
@@ -59,6 +64,7 @@
       border-radius: 14px;
       padding: 16px;
       border: 1px solid #334155;
+      margin-bottom: 12px;
     }
     .card.alert {
       border-color: var(--danger);
@@ -106,6 +112,31 @@
       margin-bottom: 12px;
       text-align: center;
     }
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .chart-controls {
+      display: flex;
+      gap: 6px;
+    }
+    .mini-btn {
+      flex: none;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+      background: #334155;
+      color: var(--text);
+    }
+    .chart-wrap {
+      position: relative;
+      height: 230px;
+      width: 100%;
+    }
   </style>
 </head>
 <body>
@@ -140,6 +171,19 @@
         <a class="btn secondary" href="https://docs.google.com/spreadsheets/d/1k1Jd1wkjCyrihGUPXJHSIQZ5RcPOvEfpF4NF_dbYiY4/edit" target="_blank" rel="noopener">Open 15-Min Sheet Log</a>
       </div>
     </div>
+
+    <div class="card">
+      <div class="chart-header">
+        <div class="label" style="margin: 0;">Live Trend (DO &amp; Temperature)</div>
+        <div class="chart-controls">
+          <button id="toggleSeriesBtn" type="button" class="mini-btn">DO Only</button>
+          <button id="clearChartBtn" type="button" class="mini-btn">Clear</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="telemetryChart"></canvas>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -168,7 +212,9 @@
     const TOPIC = "aquaculture/do5510/telemetry";
     const DO_ALERT_THRESHOLD = 0.50;
     const ALERT_COOLDOWN_MS = 60000;
+    const MAX_POINTS = 40;
     let lastAlertAt = 0;
+    let showTempSeries = true;
 
     const connBadge = document.getElementById("connBadge");
     const doVal = document.getElementById("doVal");
@@ -179,6 +225,123 @@
     const freshVal = document.getElementById("freshVal");
     const doCard = document.getElementById("doCard");
     const alertBanner = document.getElementById("alertBanner");
+    const toggleSeriesBtn = document.getElementById("toggleSeriesBtn");
+    const clearChartBtn = document.getElementById("clearChartBtn");
+
+    const ctx = document.getElementById("telemetryChart").getContext("2d");
+    const telemetryChart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: "DO (mg/L)",
+            data: [],
+            borderColor: "#38bdf8",
+            backgroundColor: "rgba(56, 189, 248, 0.15)",
+            borderWidth: 2,
+            tension: 0.25,
+            pointRadius: 2,
+            yAxisID: "yDo"
+          },
+          {
+            label: "0.50 Threshold",
+            data: [],
+            borderColor: "#ef4444",
+            borderDash: [5, 5],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            fill: false,
+            yAxisID: "yDo"
+          },
+          {
+            label: "Temp (°C)",
+            data: [],
+            borderColor: "#fbbf24",
+            backgroundColor: "rgba(251, 191, 36, 0.12)",
+            borderWidth: 2,
+            tension: 0.25,
+            pointRadius: 2,
+            yAxisID: "yTemp"
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: {
+          mode: "index",
+          intersect: false
+        },
+        plugins: {
+          legend: {
+            labels: {
+              color: "#cbd5e1",
+              boxWidth: 12,
+              font: { size: 11 }
+            }
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color: "#94a3b8", maxTicksLimit: 6, font: { size: 10 } },
+            grid: { color: "rgba(148, 163, 184, 0.12)" }
+          },
+          yDo: {
+            type: "linear",
+            position: "left",
+            beginAtZero: true,
+            title: { display: true, text: "DO (mg/L)", color: "#38bdf8", font: { size: 11 } },
+            ticks: { color: "#94a3b8", font: { size: 10 } },
+            grid: { color: "rgba(148, 163, 184, 0.12)" }
+          },
+          yTemp: {
+            type: "linear",
+            position: "right",
+            display: true,
+            title: { display: true, text: "Temp (°C)", color: "#fbbf24", font: { size: 11 } },
+            ticks: { color: "#fbbf24", font: { size: 10 } },
+            grid: { drawOnChartArea: false }
+          }
+        }
+      }
+    });
+
+    function formatShortTime(rawTs) {
+      if (!rawTs) {
+        return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      }
+      const parts = String(rawTs).split(" ");
+      return parts.length > 1 ? parts[1] : String(rawTs);
+    }
+
+    function pushChartPoint(label, doNum, tempNum) {
+      telemetryChart.data.labels.push(label);
+      telemetryChart.data.datasets[0].data.push(Number.isNaN(doNum) ? null : doNum);
+      telemetryChart.data.datasets[1].data.push(DO_ALERT_THRESHOLD);
+      telemetryChart.data.datasets[2].data.push(Number.isNaN(tempNum) ? null : tempNum);
+
+      if (telemetryChart.data.labels.length > MAX_POINTS) {
+        telemetryChart.data.labels.shift();
+        telemetryChart.data.datasets.forEach((ds) => ds.data.shift());
+      }
+      telemetryChart.update();
+    }
+
+    toggleSeriesBtn.addEventListener("click", () => {
+      showTempSeries = !showTempSeries;
+      telemetryChart.data.datasets[2].hidden = !showTempSeries;
+      telemetryChart.options.scales.yTemp.display = showTempSeries;
+      toggleSeriesBtn.textContent = showTempSeries ? "DO Only" : "DO + Temp";
+      telemetryChart.update();
+    });
+
+    clearChartBtn.addEventListener("click", () => {
+      telemetryChart.data.labels = [];
+      telemetryChart.data.datasets.forEach((ds) => { ds.data = []; });
+      telemetryChart.update();
+    });
 
     if ("Notification" in window && Notification.permission === "default") {
       Notification.requestPermission().catch(() => {});
@@ -227,9 +390,11 @@
         const data = JSON.parse(message.toString());
         const currentUnit = data.do_unit || doUnit.textContent || "mg/L";
         const isFresh = Boolean(data.fresh);
+        let numericDo = NaN;
+        let numericTemp = NaN;
 
         if (data.do !== null && data.do !== undefined) {
-          const numericDo = Number(data.do);
+          numericDo = Number(data.do);
           doVal.textContent = numericDo.toFixed(2);
 
           if (!Number.isNaN(numericDo) && numericDo < DO_ALERT_THRESHOLD && isFresh) {
@@ -255,11 +420,16 @@
         }
         if (data.do_unit) doUnit.textContent = data.do_unit;
         if (data.temp !== null && data.temp !== undefined) {
-          tempVal.textContent = Number(data.temp).toFixed(2);
+          numericTemp = Number(data.temp);
+          tempVal.textContent = numericTemp.toFixed(2);
         }
         if (data.temp_unit) tempUnit.textContent = data.temp_unit === "C" ? "°C" : data.temp_unit;
         tsVal.textContent = data.timestamp || "No NTP";
         freshVal.textContent = isFresh ? "Fresh" : "Stale";
+
+        if (!Number.isNaN(numericDo) || !Number.isNaN(numericTemp)) {
+          pushChartPoint(formatShortTime(data.timestamp), numericDo, numericTemp);
+        }
       } catch (err) {
         console.error("Invalid telemetry JSON:", err);
       }
