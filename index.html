@@ -218,9 +218,7 @@
 
     const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
     const TOPIC = "aquaculture/do5510/telemetry";
-    const SHEET_ID = "1k1Jd1wkjCyrihGUPXJHSIQZ5RcPOvEfpF4NF_dbYiY4";
-    const SHEET_TAB = "Telemetry";
-    const SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_TAB)}`;
+    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQUxBO1ZJYZAwp6fv5Gd3ecvkRQ0fvBuQRjg9EFplq2qS2r8oNtOQLxyxMPsKBbWPUVk6OJQt4vxR4V/pub?gid=0&single=true&output=csv";
 
     const DO_ALERT_THRESHOLD = 0.50;
     const ALERT_COOLDOWN_MS = 60000;
@@ -359,6 +357,21 @@
       return result;
     }
 
+    function resolveColumnMap(headerCols) {
+      const lower = headerCols.map((h) => h.toLowerCase());
+      const tsIdx = lower.findIndex((h) => h.includes("time") || h.includes("date"));
+      const doIdx = lower.findIndex((h) => h.includes("do") || h.includes("oxygen"));
+      const tempIdx = lower.findIndex((h) => h.includes("temp"));
+      const ageIdx = lower.findIndex((h) => h.includes("age"));
+
+      return {
+        tsIdx: tsIdx >= 0 ? tsIdx : 0,
+        doIdx: doIdx >= 0 ? doIdx : 1,
+        tempIdx: tempIdx >= 0 ? tempIdx : 2,
+        ageIdx: ageIdx >= 0 ? ageIdx : -1
+      };
+    }
+
     function pushChartPoint(label, doNum, tempNum) {
       const doValClean = Number.isNaN(doNum) ? null : doNum;
       const tempValClean = Number.isNaN(tempNum) ? null : tempNum;
@@ -386,7 +399,8 @@
     async function loadSheetHistory() {
       chartStatus.textContent = "Loading historical logs from Telemetry sheet...";
       try {
-        const resp = await fetch(`${SHEET_CSV_URL}&_=${Date.now()}`, { cache: "no-store" });
+        const sep = SHEET_CSV_URL.includes("?") ? "&" : "?";
+        const resp = await fetch(`${SHEET_CSV_URL}${sep}_=${Date.now()}`, { cache: "no-store" });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const csvText = await resp.text();
         const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
@@ -395,8 +409,8 @@
           return;
         }
 
-        const dataLines = lines.slice(1);
-        const recentLines = dataLines.slice(-MAX_POINTS);
+        const colMap = resolveColumnMap(parseCsvLine(lines[0]));
+        const recentLines = lines.slice(1).slice(-MAX_POINTS);
 
         telemetryChart.data.labels = [];
         telemetryChart.data.datasets.forEach((ds) => { ds.data = []; });
@@ -406,28 +420,26 @@
 
         for (const line of recentLines) {
           const cols = parseCsvLine(line);
-          const rawTs = cols[0] || "";
-          const doNum = Number(cols[1]);
-          const tempNum = Number(cols[2]);
-          const freshStr = String(cols[3] || "").toUpperCase();
+          const rawTs = cols[colMap.tsIdx] || "";
+          const doNum = Number(cols[colMap.doIdx]);
+          const tempNum = Number(cols[colMap.tempIdx]);
 
           if (Number.isNaN(doNum) && Number.isNaN(tempNum)) continue;
           pushChartPoint(formatShortTime(rawTs), doNum, tempNum);
           loadedCount++;
-          lastRow = { rawTs, doNum, tempNum, freshStr };
+          lastRow = { rawTs, doNum, tempNum };
         }
 
         if (lastRow && tsVal.textContent === "--") {
           tsVal.textContent = lastRow.rawTs || "--";
           if (!Number.isNaN(lastRow.doNum)) doVal.textContent = lastRow.doNum.toFixed(2);
           if (!Number.isNaN(lastRow.tempNum)) tempVal.textContent = lastRow.tempNum.toFixed(2);
-          if (lastRow.freshStr) freshVal.textContent = lastRow.freshStr === "TRUE" ? "Fresh" : "Stale";
         }
 
-        chartStatus.textContent = `Loaded ${loadedCount} historical points from Telemetry sheet.`;
+        chartStatus.textContent = `Loaded ${loadedCount} historical points (DO col ${colMap.doIdx + 1}, Temp col ${colMap.tempIdx + 1}).`;
       } catch (err) {
         console.error("Failed to load sheet history:", err);
-        chartStatus.textContent = "History unavailable — check Sheet sharing/publish access or wait for live MQTT.";
+        chartStatus.textContent = "History unavailable — check Sheet Publish settings or wait for live MQTT.";
       }
     }
 
