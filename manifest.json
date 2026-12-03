@@ -1,0 +1,24 @@
+{
+  "name": "Lutron DO-5510 Telemetry Monitor",
+  "short_name": "DO-5510 Monitor",
+  "description": "Real-time Dissolved Oxygen and Temperature monitoring for hatchery and pond operations.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0284c7",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
