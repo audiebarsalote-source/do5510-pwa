@@ -892,6 +892,13 @@
     fetchSheetHistory();
     fetchWeatherWidget();
     setInterval(fetchWeatherWidget, 900000);
+    setInterval(() => fetchSheetHistory(), 300000); // Auto-sync graph every 5 mins
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        fetchSheetHistory();
+      }
+    });
 
     const client = mqtt.connect(BROKER_URL, {
       clientId: "pwa-do5510-" + Math.random().toString(16).slice(2, 8),
