@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0284c7" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>A4A • DO-5510 Live Telemetry</title>
+  <title>DEV - ATB • DO-5510 Live Telemetry</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
@@ -155,6 +155,52 @@
       margin-bottom: 12px;
       text-align: center;
     }
+    .weather-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .weather-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .weather-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .weather-box .w-title {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .weather-box .w-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .weather-hourly {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    .hour-pill {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 6px 4px;
+      text-align: center;
+      font-size: 0.72rem;
+    }
+    .hour-pill .h-time { color: var(--muted); margin-bottom: 3px; }
+    .hour-pill .h-temp { font-weight: 700; color: var(--accent); }
+    .hour-pill .h-rain { color: #93c5fd; font-size: 0.68rem; margin-top: 2px; }
     .chart-header {
       display: flex;
       justify-content: space-between;
@@ -214,13 +260,13 @@
     <header>
       <div class="title-group">
         <h1>DO-5510 Field Unit</h1>
-        <span id="pondBadge" class="pond-pill">Pond: A4A</span>
+        <span id="pondBadge" class="pond-pill">Pond: DEV - ATB</span>
       </div>
       <span id="connBadge" class="badge offline">Connecting...</span>
     </header>
 
     <div id="alertBanner" class="alert-banner">
-      [A4A] LOW DISSOLVED OXYGEN ALERT (&lt; 0.50 mg/L)
+      [DEV - ATB] LOW DISSOLVED OXYGEN ALERT (&lt; 0.50 mg/L)
     </div>
 
     <div class="grid">
@@ -241,13 +287,39 @@
       </div>
       <div class="pond-bar">
         <label for="pondInput">Active Pond:</label>
-        <input id="pondInput" class="pond-input" type="text" maxlength="40" value="A4A" placeholder="Enter pond name (e.g. A4A)" />
+        <input id="pondInput" class="pond-input" type="text" maxlength="40" value="DEV - ATB" placeholder="Enter pond name (e.g. DEV - ATB)" />
         <button id="savePondBtn" type="button" class="mini-btn">Save Pond</button>
       </div>
       <div class="actions">
         <button id="installBtn">Install App</button>
         <a class="btn secondary" href="https://docs.google.com/spreadsheets/d/1k1Jd1wkjCyrihGUPXJHSIQZ5RcPOvEfpF4NF_dbYiY4/edit" target="_blank" rel="noopener">Open 15-Min Sheet Log</a>
       </div>
+    </div>
+
+    <div class="card">
+      <div class="weather-header">
+        <div>
+          <div class="label" style="margin: 0;">Site Weather Forecast (Alabel)</div>
+          <div id="weatherCond" style="font-size: 0.78rem; color: var(--accent); margin-top: 2px;">Loading forecast...</div>
+        </div>
+        <button id="refreshWeatherBtn" type="button" class="mini-btn">Refresh Weather</button>
+      </div>
+      <div class="weather-metrics">
+        <div class="weather-box">
+          <div class="w-title">Air Temp</div>
+          <div id="wAirTemp" class="w-val">-- °C</div>
+        </div>
+        <div class="weather-box">
+          <div class="w-title">Rain Chance</div>
+          <div id="wRainProb" class="w-val">-- %</div>
+        </div>
+        <div class="weather-box">
+          <div class="w-title">Wind Speed</div>
+          <div id="wWind" class="w-val">-- km/h</div>
+        </div>
+      </div>
+      <div id="weatherHourly" class="weather-hourly"></div>
+      <div id="weatherMeta" class="chart-status">Auto-logged to Google Sheet every 15 mins via Apps Script</div>
     </div>
 
     <div class="card">
@@ -320,7 +392,11 @@
     const TOPIC = "aquaculture/do5510/telemetry";
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwOrKxF9nGEScan8JQkoAO-rBzu1eRop3ophcA7FvTqZayR4CcIHHKRZ-7_lOsn6gRX/exec";
 
-    const DEFAULT_POND_NAME = "A4A";
+    // Alabel, Sarangani coordinates (palitan kung may mas eksaktong coordinates ng pond)
+    const SITE_LAT = 6.1011;
+    const SITE_LON = 125.2875;
+
+    const DEFAULT_POND_NAME = "DEV - ATB";
     const POND_STORAGE_KEY = "do5510_active_pond_v1";
     const DO_ALERT_THRESHOLD = 0.50;
     const ALERT_COOLDOWN_MS = 60000;
@@ -353,6 +429,72 @@
     const clearChartBtn = document.getElementById("clearChartBtn");
     const chartStatus = document.getElementById("chartStatus");
     const tfButtons = Array.from(document.querySelectorAll(".tf-btn"));
+
+    const weatherCond = document.getElementById("weatherCond");
+    const wAirTemp = document.getElementById("wAirTemp");
+    const wRainProb = document.getElementById("wRainProb");
+    const wWind = document.getElementById("wWind");
+    const weatherHourly = document.getElementById("weatherHourly");
+    const weatherMeta = document.getElementById("weatherMeta");
+    const refreshWeatherBtn = document.getElementById("refreshWeatherBtn");
+
+    function describeWeatherCode(code) {
+      const c = Number(code);
+      if (c === 0) return "Clear sky";
+      if (c === 1 || c === 2 || c === 3) return "Partly cloudy / Overcast";
+      if (c === 45 || c === 48) return "Foggy";
+      if (c >= 51 && c <= 57) return "Drizzle";
+      if (c >= 61 && c <= 67) return "Rain";
+      if (c >= 80 && c <= 82) return "Rain showers";
+      if (c >= 95) return "Thunderstorm";
+      return "Code " + c;
+    }
+
+    async function fetchWeatherWidget() {
+      try {
+        weatherCond.textContent = "Updating forecast...";
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${SITE_LAT}&longitude=${SITE_LON}&current=temperature_2m,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability&forecast_days=2&timezone=Asia%2FManila`;
+        const res = await fetch(url, { cache: "no-store" });
+        const data = await res.json();
+
+        const current = data.current || {};
+        const hourlyTimes = (data.hourly && data.hourly.time) || [];
+        const hourlyTemps = (data.hourly && data.hourly.temperature_2m) || [];
+        const hourlyProbs = (data.hourly && data.hourly.precipitation_probability) || [];
+
+        const nowHourIsoPrefix = new Date().toLocaleString("sv-SE", { timeZone: "Asia/Manila" }).slice(0, 13);
+        let startIdx = hourlyTimes.findIndex(t => t.startsWith(nowHourIsoPrefix));
+        if (startIdx < 0) startIdx = 0;
+
+        const currentRainProb = hourlyProbs[startIdx] !== undefined ? hourlyProbs[startIdx] : "--";
+
+        weatherCond.textContent = `${describeWeatherCode(current.weather_code)} • Precip: ${current.precipitation ?? 0} mm`;
+        wAirTemp.textContent = current.temperature_2m !== undefined ? `${Number(current.temperature_2m).toFixed(1)} °C` : "-- °C";
+        wRainProb.textContent = currentRainProb !== "--" ? `${currentRainProb} %` : "-- %";
+        wWind.textContent = current.wind_speed_10m !== undefined ? `${Number(current.wind_speed_10m).toFixed(1)} km/h` : "-- km/h";
+
+        const slots = [];
+        for (let i = startIdx; i < Math.min(startIdx + 6, hourlyTimes.length); i++) {
+          const label = hourlyTimes[i].slice(11, 16);
+          const tVal = hourlyTemps[i] !== undefined ? `${Math.round(hourlyTemps[i])}°` : "--";
+          const rVal = hourlyProbs[i] !== undefined ? `${hourlyProbs[i]}%` : "--";
+          slots.push(`
+            <div class="hour-pill">
+              <div class="h-time">${label}</div>
+              <div class="h-temp">${tVal}</div>
+              <div class="h-rain">💧${rVal}</div>
+            </div>
+          `);
+        }
+        weatherHourly.innerHTML = slots.join("");
+        const updatedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        weatherMeta.textContent = `Updated ${updatedAt} • Also auto-saved on 15-min Sheet logs`;
+      } catch (err) {
+        weatherCond.textContent = "Weather forecast unavailable (offline)";
+      }
+    }
+
+    refreshWeatherBtn.addEventListener("click", fetchWeatherWidget);
 
     function applyPondName(newName, persist = true) {
       const cleaned = String(newName || "").trim() || DEFAULT_POND_NAME;
@@ -639,6 +781,8 @@
     normalizeAndPrunePoints();
     renderChartForTimeframe();
     fetchSheetHistory();
+    fetchWeatherWidget();
+    setInterval(fetchWeatherWidget, 900000);
 
     const client = mqtt.connect(BROKER_URL, {
       clientId: "pwa-do5510-" + Math.random().toString(16).slice(2, 8),
