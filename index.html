@@ -222,6 +222,10 @@
       background: #334155;
       color: var(--text);
     }
+    .mini-btn.active-toggle {
+      background: #0284c7;
+      color: #fff;
+    }
     .tf-bar {
       display: flex;
       gap: 5px;
@@ -326,6 +330,7 @@
       <div class="chart-header">
         <div class="label" style="margin: 0;">Trend (History + Live MQTT)</div>
         <div class="chart-controls">
+          <button id="filterPondBtn" type="button" class="mini-btn active-toggle">Pond Only</button>
           <button id="reloadHistoryBtn" type="button" class="mini-btn">Sync Sheet</button>
           <button id="toggleSeriesBtn" type="button" class="mini-btn">DO Only</button>
           <button id="clearChartBtn" type="button" class="mini-btn">Clear</button>
@@ -392,7 +397,7 @@
     const TOPIC = "aquaculture/do5510/telemetry";
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwOrKxF9nGEScan8JQkoAO-rBzu1eRop3ophcA7FvTqZayR4CcIHHKRZ-7_lOsn6gRX/exec";
 
-    // Alabel, Sarangani coordinates (palitan kung may mas eksaktong coordinates ng pond)
+    // Alabel, Sarangani coordinates
     const SITE_LAT = 6.1011;
     const SITE_LON = 125.2875;
 
@@ -402,15 +407,18 @@
     const ALERT_COOLDOWN_MS = 60000;
     const MAX_STORED_POINTS = 5000;
     const ONE_YEAR_MS = 31536000000;
-    const STORAGE_KEY = "do5510_points_v1";
+    const STORAGE_KEY = "do5510_points_v2";
 
     let activePond = DEFAULT_POND_NAME;
+    let filterByActivePond = true;
     let lastAlertAt = 0;
     let showTempSeries = true;
     let selectedTf = "5m";
     let selectedWindowMs = 300000;
     let pointsBuffer = [];
+    let visiblePoints = [];
     let lastStatusExtra = "";
+    let latestLiveWeather = null;
 
     const pondBadge = document.getElementById("pondBadge");
     const pondInput = document.getElementById("pondInput");
@@ -424,6 +432,7 @@
     const freshVal = document.getElementById("freshVal");
     const doCard = document.getElementById("doCard");
     const alertBanner = document.getElementById("alertBanner");
+    const filterPondBtn = document.getElementById("filterPondBtn");
     const reloadHistoryBtn = document.getElementById("reloadHistoryBtn");
     const toggleSeriesBtn = document.getElementById("toggleSeriesBtn");
     const clearChartBtn = document.getElementById("clearChartBtn");
@@ -438,8 +447,20 @@
     const weatherMeta = document.getElementById("weatherMeta");
     const refreshWeatherBtn = document.getElementById("refreshWeatherBtn");
 
+    function toOptionalNumber(val) {
+      if (val === null || val === undefined || val === "") return null;
+      const n = Number(val);
+      return Number.isNaN(n) ? null : n;
+    }
+
+    function normalizePondKey(name) {
+      return String(name || "").trim().toUpperCase();
+    }
+
     function describeWeatherCode(code) {
+      if (code === null || code === undefined || code === "") return "";
       const c = Number(code);
+      if (Number.isNaN(c)) return String(code);
       if (c === 0) return "Clear sky";
       if (c === 1 || c === 2 || c === 3) return "Partly cloudy / Overcast";
       if (c === 45 || c === 48) return "Foggy";
@@ -448,6 +469,26 @@
       if (c >= 80 && c <= 82) return "Rain showers";
       if (c >= 95) return "Thunderstorm";
       return "Code " + c;
+    }
+
+    function extractWeatherMeta(rawObj) {
+      if (!rawObj || typeof rawObj !== "object") return null;
+      const airTemp = toOptionalNumber(rawObj.airTemp ?? rawObj.air_temp ?? rawObj["Air Temp (°C)"]);
+      const rainProb = toOptionalNumber(rawObj.rainProb ?? rawObj.rain_prob ?? rawObj["Rain Prob (%)"]);
+      const precip = toOptionalNumber(rawObj.precip ?? rawObj["Precip (mm)"]);
+      const wind = toOptionalNumber(rawObj.wind ?? rawObj["Wind (km/h)"]);
+      const weatherCode = toOptionalNumber(rawObj.weatherCode ?? rawObj.weather_code ?? rawObj["Weather Code"]);
+
+      if (
+        airTemp === null &&
+        rainProb === null &&
+        precip === null &&
+        wind === null &&
+        weatherCode === null
+      ) {
+        return null;
+      }
+      return { airTemp, rainProb, precip, wind, weatherCode };
     }
 
     async function fetchWeatherWidget() {
@@ -466,12 +507,24 @@
         let startIdx = hourlyTimes.findIndex(t => t.startsWith(nowHourIsoPrefix));
         if (startIdx < 0) startIdx = 0;
 
-        const currentRainProb = hourlyProbs[startIdx] !== undefined ? hourlyProbs[startIdx] : "--";
+        const currentRainProb = hourlyProbs[startIdx] !== undefined ? Number(hourlyProbs[startIdx]) : null;
+        const airTempNum = toOptionalNumber(current.temperature_2m);
+        const precipNum = toOptionalNumber(current.precipitation);
+        const windNum = toOptionalNumber(current.wind_speed_10m);
+        const codeNum = toOptionalNumber(current.weather_code);
 
-        weatherCond.textContent = `${describeWeatherCode(current.weather_code)} • Precip: ${current.precipitation ?? 0} mm`;
-        wAirTemp.textContent = current.temperature_2m !== undefined ? `${Number(current.temperature_2m).toFixed(1)} °C` : "-- °C";
-        wRainProb.textContent = currentRainProb !== "--" ? `${currentRainProb} %` : "-- %";
-        wWind.textContent = current.wind_speed_10m !== undefined ? `${Number(current.wind_speed_10m).toFixed(1)} km/h` : "-- km/h";
+        latestLiveWeather = {
+          airTemp: airTempNum,
+          rainProb: currentRainProb,
+          precip: precipNum,
+          wind: windNum,
+          weatherCode: codeNum
+        };
+
+        weatherCond.textContent = `${describeWeatherCode(codeNum)} • Precip: ${precipNum ?? 0} mm`;
+        wAirTemp.textContent = airTempNum !== null ? `${airTempNum.toFixed(1)} °C` : "-- °C";
+        wRainProb.textContent = currentRainProb !== null ? `${currentRainProb} %` : "-- %";
+        wWind.textContent = windNum !== null ? `${windNum.toFixed(1)} km/h` : "-- km/h";
 
         const slots = [];
         for (let i = startIdx; i < Math.min(startIdx + 6, hourlyTimes.length); i++) {
@@ -545,7 +598,7 @@
             backgroundColor: "rgba(56, 189, 248, 0.15)",
             borderWidth: 2,
             tension: 0.25,
-            pointRadius: 2,
+            pointRadius: 2.5,
             yAxisID: "yDo"
           },
           {
@@ -565,7 +618,7 @@
             backgroundColor: "rgba(251, 191, 36, 0.12)",
             borderWidth: 2,
             tension: 0.25,
-            pointRadius: 2,
+            pointRadius: 2.5,
             yAxisID: "yTemp"
           }
         ]
@@ -584,6 +637,41 @@
               color: "#cbd5e1",
               boxWidth: 12,
               font: { size: 11 }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              title: (items) => {
+                if (!items || !items.length) return "";
+                const idx = items[0].dataIndex;
+                const pt = visiblePoints[idx];
+                if (!pt) return items[0].label;
+                const tsLabel = pt.rawTs || new Date(pt.tsMs).toLocaleString();
+                return pt.pond ? `${tsLabel} • ${pt.pond}` : tsLabel;
+              },
+              afterBody: (items) => {
+                if (!items || !items.length) return [];
+                const idx = items[0].dataIndex;
+                const pt = visiblePoints[idx];
+                const w = pt && pt.weather;
+                if (!w) return ["Weather: No historical data on this row"];
+
+                const lines = [];
+                const cond = describeWeatherCode(w.weatherCode);
+                if (cond) lines.push(`Weather: ${cond}`);
+
+                const parts1 = [];
+                if (w.airTemp !== null) parts1.push(`Air: ${w.airTemp.toFixed(1)}°C`);
+                if (w.rainProb !== null) parts1.push(`Rain: ${w.rainProb}%`);
+                if (parts1.length) lines.push(parts1.join(" • "));
+
+                const parts2 = [];
+                if (w.precip !== null) parts2.push(`Precip: ${w.precip} mm`);
+                if (w.wind !== null) parts2.push(`Wind: ${w.wind.toFixed(1)} km/h`);
+                if (parts2.length) lines.push(parts2.join(" • "));
+
+                return lines;
+              }
             }
           }
         },
@@ -656,8 +744,12 @@
       const deduped = [];
       for (const pt of pointsBuffer) {
         const prev = deduped[deduped.length - 1];
-        if (prev && prev.tsMs === pt.tsMs) {
-          deduped[deduped.length - 1] = pt;
+        if (prev && prev.tsMs === pt.tsMs && normalizePondKey(prev.pond) === normalizePondKey(pt.pond)) {
+          deduped[deduped.length - 1] = {
+            ...prev,
+            ...pt,
+            weather: pt.weather || prev.weather || null
+          };
         } else {
           deduped.push(pt);
         }
@@ -672,27 +764,35 @@
       lastStatusExtra = extraMsg;
       const nowMs = Date.now();
       const cutoffMs = nowMs - selectedWindowMs;
-      const filtered = pointsBuffer.filter((pt) => pt.tsMs >= cutoffMs);
+      const activeKey = normalizePondKey(activePond);
 
-      telemetryChart.data.labels = filtered.map((pt) => formatLabelForTf(pt.tsMs, selectedTf));
-      telemetryChart.data.datasets[0].data = filtered.map((pt) => Number.isNaN(pt.doNum) ? null : pt.doNum);
-      telemetryChart.data.datasets[1].data = filtered.map(() => DO_ALERT_THRESHOLD);
-      telemetryChart.data.datasets[2].data = filtered.map((pt) => Number.isNaN(pt.tempNum) ? null : pt.tempNum);
+      visiblePoints = pointsBuffer.filter((pt) => {
+        if (pt.tsMs < cutoffMs) return false;
+        if (!filterByActivePond) return true;
+        return normalizePondKey(pt.pond) === activeKey;
+      });
+
+      telemetryChart.data.labels = visiblePoints.map((pt) => formatLabelForTf(pt.tsMs, selectedTf));
+      telemetryChart.data.datasets[0].data = visiblePoints.map((pt) => Number.isNaN(pt.doNum) ? null : pt.doNum);
+      telemetryChart.data.datasets[1].data = visiblePoints.map(() => DO_ALERT_THRESHOLD);
+      telemetryChart.data.datasets[2].data = visiblePoints.map((pt) => Number.isNaN(pt.tempNum) ? null : pt.tempNum);
       telemetryChart.update();
 
+      const scopeLabel = filterByActivePond ? `Pond: ${activePond}` : `All Ponds (Active: ${activePond})`;
       const suffix = extraMsg ? ` • ${extraMsg}` : "";
-      chartStatus.textContent = `Pond: ${activePond} • Timeframe: ${selectedTf} • Showing ${filtered.length} point(s) (Saved: ${pointsBuffer.length})${suffix}`;
+      chartStatus.textContent = `${scopeLabel} • Timeframe: ${selectedTf} • Showing ${visiblePoints.length} point(s) (Saved: ${pointsBuffer.length})${suffix}`;
     }
 
-    function addTelemetryPoint(rawTs, doNum, tempNum, persist = true, pondTag = "") {
+    function addTelemetryPoint(rawTs, doNum, tempNum, persist = true, pondTag = "", weatherObj = null) {
       const tsMs = parseTimestampMs(rawTs);
-      const resolvedPond = String(pondTag || activePond || DEFAULT_POND_NAME).trim();
+      const resolvedPond = String(pondTag || "").trim();
       pointsBuffer.push({
         tsMs,
         rawTs: rawTs || "",
         pond: resolvedPond,
         doNum: Number.isNaN(Number(doNum)) ? NaN : Number(doNum),
-        tempNum: Number.isNaN(Number(tempNum)) ? NaN : Number(tempNum)
+        tempNum: Number.isNaN(Number(tempNum)) ? NaN : Number(tempNum),
+        weather: extractWeatherMeta(weatherObj)
       });
       normalizeAndPrunePoints();
       if (persist) savePointsToStorage();
@@ -713,7 +813,9 @@
           return;
         }
         for (const r of json.rows) {
-          addTelemetryPoint(r.timestamp, r.do, r.temp, false, r.pond || activePond);
+          const rowPond = r.pond ?? r.Pond ?? "";
+          const rowWeather = extractWeatherMeta(r);
+          addTelemetryPoint(r.timestamp ?? r.Timestamp, r.do ?? r["DO (mg/L)"], r.temp ?? r["Temp (°C)"], false, rowPond, rowWeather);
         }
         savePointsToStorage();
         renderChartForTimeframe(`Synced ${json.rows.length} sheet row(s)`);
@@ -730,6 +832,13 @@
         selectedWindowMs = Number(btn.dataset.ms);
         renderChartForTimeframe(lastStatusExtra);
       });
+    });
+
+    filterPondBtn.addEventListener("click", () => {
+      filterByActivePond = !filterByActivePond;
+      filterPondBtn.textContent = filterByActivePond ? "Pond Only" : "All Ponds";
+      filterPondBtn.classList.toggle("active-toggle", filterByActivePond);
+      renderChartForTimeframe(lastStatusExtra);
     });
 
     reloadHistoryBtn.addEventListener("click", () => {
@@ -848,7 +957,8 @@
         freshVal.textContent = isFresh ? "Fresh" : "Stale";
 
         if (!Number.isNaN(numericDo) || !Number.isNaN(numericTemp)) {
-          addTelemetryPoint(data.timestamp, numericDo, numericTemp, true, msgPond || activePond);
+          const msgWeather = extractWeatherMeta(data) || latestLiveWeather;
+          addTelemetryPoint(data.timestamp, numericDo, numericTemp, true, msgPond || activePond, msgWeather);
         }
       } catch (err) {
         console.error("Invalid telemetry JSON:", err);
