@@ -36,6 +36,23 @@
       justify-content: center;
     }
     .container { width: 100%; max-width: 560px; }
+    .maintenance-banner {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-left: 5px solid var(--warn);
+      color: #fde68a;
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+      line-height: 1.4;
+    }
+    .maintenance-banner strong {
+      display: block;
+      color: #fbbf24;
+      font-size: 0.94rem;
+      margin-bottom: 3px;
+    }
     header {
       display: flex;
       justify-content: space-between;
@@ -69,6 +86,7 @@
     }
     .badge.online { background: rgba(34, 197, 94, 0.2); color: var(--ok); }
     .badge.offline { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+    .badge.maint { background: rgba(245, 158, 11, 0.2); color: var(--warn); }
     .pond-bar {
       display: flex;
       gap: 8px;
@@ -261,12 +279,17 @@
 </head>
 <body>
   <div class="container">
+    <div id="maintenanceBanner" class="maintenance-banner" role="status">
+      <strong>System Maintenance</strong>
+      <span id="maintenanceText">I am currently on maintenance. Please wait for further results — at least two weeks.</span>
+    </div>
+
     <header>
       <div class="title-group">
         <h1>DO-5510 Field Unit</h1>
         <span id="pondBadge" class="pond-pill">Pond: DEV - ATB</span>
       </div>
-      <span id="connBadge" class="badge offline">Connecting...</span>
+      <span id="connBadge" class="badge maint">Under Maintenance</span>
     </header>
 
     <div id="alertBanner" class="alert-banner">
@@ -287,7 +310,7 @@
     <div class="card">
       <div class="meta">
         <span>Last Reading: <strong id="tsVal">--</strong></span>
-        <span>Sensor: <strong id="freshVal">--</strong></span>
+        <span>Sensor: <strong id="freshVal">Maintenance</strong></span>
       </div>
       <div class="pond-bar">
         <label for="pondInput">Active Pond:</label>
@@ -359,6 +382,10 @@
   </div>
 
   <script>
+    // Set to false once sensor maintenance is finished
+    const MAINTENANCE_MODE = true;
+    const MAINTENANCE_MESSAGE = "I am currently on maintenance. Please wait for further results — at least two weeks.";
+
     if ("serviceWorker" in navigator) {
       let refreshing = false;
       navigator.serviceWorker.addEventListener("controllerchange", () => {
@@ -420,6 +447,8 @@
     let lastStatusExtra = "";
     let latestLiveWeather = null;
 
+    const maintenanceBanner = document.getElementById("maintenanceBanner");
+    const maintenanceText = document.getElementById("maintenanceText");
     const pondBadge = document.getElementById("pondBadge");
     const pondInput = document.getElementById("pondInput");
     const savePondBtn = document.getElementById("savePondBtn");
@@ -446,6 +475,18 @@
     const weatherHourly = document.getElementById("weatherHourly");
     const weatherMeta = document.getElementById("weatherMeta");
     const refreshWeatherBtn = document.getElementById("refreshWeatherBtn");
+
+    function applyMaintenanceState() {
+      if (MAINTENANCE_MODE) {
+        maintenanceBanner.style.display = "block";
+        maintenanceText.textContent = MAINTENANCE_MESSAGE;
+        connBadge.textContent = "Under Maintenance";
+        connBadge.className = "badge maint";
+        freshVal.textContent = "Maintenance";
+      } else {
+        maintenanceBanner.style.display = "none";
+      }
+    }
 
     function toOptionalNumber(val) {
       if (val === null || val === undefined || val === "") return null;
@@ -558,9 +599,7 @@
       if (persist) {
         try {
           localStorage.setItem(POND_STORAGE_KEY, cleaned);
-        } catch (e) {
-          // Ignore storage quota errors
-        }
+        } catch (e) {}
       }
       renderChartForTimeframe(lastStatusExtra);
     }
@@ -721,9 +760,7 @@
     function savePointsToStorage() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(pointsBuffer));
-      } catch (e) {
-        // Ignore storage quota errors
-      }
+      } catch (e) {}
     }
 
     function loadPointsFromStorage() {
@@ -880,11 +917,10 @@
           osc.stop();
           ctx.close().catch(() => {});
         }, 350);
-      } catch (e) {
-        // Ignore audio errors if blocked before user interaction
-      }
+      } catch (e) {}
     }
 
+    applyMaintenanceState();
     loadPondName();
     loadPointsFromStorage();
     normalizeAndPrunePoints();
@@ -892,7 +928,7 @@
     fetchSheetHistory();
     fetchWeatherWidget();
     setInterval(fetchWeatherWidget, 900000);
-    setInterval(() => fetchSheetHistory(), 300000); // Auto-sync graph every 5 mins
+    setInterval(() => fetchSheetHistory(), 300000);
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
@@ -906,69 +942,57 @@
     });
 
     client.on("connect", () => {
-      connBadge.textContent = "Live (MQTT)";
-      connBadge.className = "badge online";
+      if (!MAINTENANCE_MODE) {
+        connBadge.textContent = "Live (MQTT)";
+        connBadge.className = "badge online";
+      }
       client.subscribe(TOPIC);
     });
 
     client.on("offline", () => {
-      connBadge.textContent = "Offline";
-      connBadge.className = "badge offline";
+      if (!MAINTENANCE_MODE) {
+        connBadge.textContent = "Offline";
+        connBadge.className = "badge offline";
+      }
     });
 
-    client.on("message", (topic, message) => {
+    client.on("message", (_topic, payload) => {
+      if (MAINTENANCE_MODE) return;
+
       try {
-        const data = JSON.parse(message.toString());
-        const msgPond = data.pond && String(data.pond).trim() ? String(data.pond).trim() : "";
-        if (msgPond) {
-          applyPondName(msgPond, true);
-        }
+        const data = JSON.parse(payload.toString());
+        const msgPond = String(data.pond || DEFAULT_POND_NAME).trim();
+        const doNum = toOptionalNumber(data.do);
+        const tempNum = toOptionalNumber(data.temp);
 
-        const currentUnit = data.do_unit || doUnit.textContent || "mg/L";
-        const isFresh = Boolean(data.fresh);
-        let numericDo = NaN;
-        let numericTemp = NaN;
+        tsVal.textContent = data.timestamp || new Date().toLocaleString();
+        freshVal.textContent = data.fresh ? "Fresh" : "Stale";
 
-        if (data.do !== null && data.do !== undefined) {
-          numericDo = Number(data.do);
-          doVal.textContent = numericDo.toFixed(2);
+        if (normalizePondKey(msgPond) === normalizePondKey(activePond)) {
+          doVal.textContent = doNum !== null ? doNum.toFixed(2) : "--";
+          doUnit.textContent = data.do_unit || "mg/L";
+          tempVal.textContent = tempNum !== null ? tempNum.toFixed(2) : "--";
+          tempUnit.textContent = data.temp_unit || "°C";
 
-          if (!Number.isNaN(numericDo) && numericDo < DO_ALERT_THRESHOLD && isFresh) {
+          if (doNum !== null && doNum < DO_ALERT_THRESHOLD) {
             doCard.classList.add("alert");
             alertBanner.style.display = "block";
-            alertBanner.textContent = `[${activePond}] LOW DISSOLVED OXYGEN ALERT: ${numericDo.toFixed(2)} ${currentUnit} (< ${DO_ALERT_THRESHOLD.toFixed(2)} ${currentUnit})`;
-
-            const now = Date.now();
-            if (now - lastAlertAt >= ALERT_COOLDOWN_MS) {
-              lastAlertAt = now;
+            alertBanner.textContent = `[${msgPond}] LOW DISSOLVED OXYGEN ALERT (${doNum.toFixed(2)} ${data.do_unit || "mg/L"})`;
+            if (Date.now() - lastAlertAt > ALERT_COOLDOWN_MS) {
+              lastAlertAt = Date.now();
               playAlertBeep();
-              if ("Notification" in window && Notification.permission === "granted") {
-                new Notification(`${activePond} • Low Dissolved Oxygen Alert`, {
-                  body: `DO is ${numericDo.toFixed(2)} ${currentUnit} (below ${DO_ALERT_THRESHOLD.toFixed(2)} ${currentUnit})`,
-                  icon: "./icons/icon-192.png"
-                });
-              }
             }
           } else {
             doCard.classList.remove("alert");
             alertBanner.style.display = "none";
           }
         }
-        if (data.do_unit) doUnit.textContent = data.do_unit;
-        if (data.temp !== null && data.temp !== undefined) {
-          numericTemp = Number(data.temp);
-          tempVal.textContent = numericTemp.toFixed(2);
-        }
-        if (data.temp_unit) tempUnit.textContent = data.temp_unit === "C" ? "°C" : data.temp_unit;
-        tsVal.textContent = data.timestamp || "No NTP";
-        freshVal.textContent = isFresh ? "Fresh" : "Stale";
 
-        if (!Number.isNaN(numericDo) || !Number.isNaN(numericTemp)) {
-          const msgWeather = extractWeatherMeta(data) || latestLiveWeather;
-          addTelemetryPoint(data.timestamp, numericDo, numericTemp, true, msgPond || activePond, msgWeather);
+        if (doNum !== null || tempNum !== null) {
+          addTelemetryPoint(data.timestamp, doNum, tempNum, true, msgPond, latestLiveWeather);
         }
-      } catch (err) {
-        console.error("Invalid telemetry JSON:", err);
+      } catch (e) {
+        console.error("Invalid MQTT JSON:", e);
       }
     });
   </script>
