@@ -17,6 +17,17 @@ function activateTab(tabId) {
   }
 }
 
+function showRailStatusNote(message) {
+  const banner = document.getElementById("maintenanceBanner");
+  const textEl =
+    typeof maintenanceText !== "undefined" && maintenanceText
+      ? maintenanceText
+      : document.getElementById("maintenanceText");
+
+  if (textEl) textEl.textContent = message;
+  if (banner) banner.style.display = "block";
+}
+
 document.querySelectorAll(".hmi-tab-btn").forEach((btn) => {
   btn.addEventListener("click", () => activateTab(btn.dataset.tab));
 });
@@ -26,21 +37,21 @@ document.querySelectorAll("[data-open-tab]").forEach((btn) => {
 });
 
 document.getElementById("railEspBtn")?.addEventListener("click", () => {
-  if (typeof maintenanceText !== "undefined" && maintenanceText) {
-    maintenanceText.textContent = "ESP32 38-pin controller: active ang 3.3V logic rail at Wi-Fi/MQTT telemetry bridge.";
-  }
+  showRailStatusNote(
+    "ESP32 38-pin controller: active ang 3.3V logic rail at Wi-Fi/MQTT telemetry bridge."
+  );
 });
 
 document.getElementById("railMaxBtn")?.addEventListener("click", () => {
-  if (typeof maintenanceText !== "undefined" && maintenanceText) {
-    maintenanceText.textContent = "MAX3232 (HW-044) serial converter: may fault kaya naka-pause muna ang serial data mula sa Lutron DO-5510.";
-  }
+  showRailStatusNote(
+    "MAX3232 serial converter: operational at nagpapadala ng live serial data mula sa Lutron DO-5510."
+  );
 });
 
 document.getElementById("railPwrBtn")?.addEventListener("click", () => {
-  if (typeof maintenanceText !== "undefined" && maintenanceText) {
-    maintenanceText.textContent = "9V DC power supply: na-verify sa 9.33V para sa field enclosure power rail.";
-  }
+  showRailStatusNote(
+    "9V DC power supply: na-verify sa 9.33V para sa field enclosure power rail."
+  );
 });
 
 document.getElementById("railPauseBtn")?.addEventListener("click", () => {
