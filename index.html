@@ -717,6 +717,24 @@
               </div>
             </div>
 
+            <div class="hmi-panel">
+              <div class="chart-header">
+                <span class="panel-title">DO &amp; Temperature Live Graph</span>
+                <div class="chart-controls">
+                  <button type="button" class="tf-btn do-tf-btn" data-tf="1m" data-ms="60000">1m</button>
+                  <button type="button" class="tf-btn do-tf-btn active" data-tf="5m" data-ms="300000">5m</button>
+                  <button type="button" class="tf-btn do-tf-btn" data-tf="15m" data-ms="900000">15m</button>
+                  <button type="button" class="tf-btn do-tf-btn" data-tf="1h" data-ms="3600000">1hr</button>
+                  <button type="button" class="tf-btn do-tf-btn" data-tf="1d" data-ms="86400000">1day</button>
+                  <button type="button" class="mini-btn" data-open-tab="tabTrend">Full Trend Tab</button>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="doTempTabChart"></canvas>
+              </div>
+              <div id="doTempChartStatus" class="chart-status">Synced with live &amp; historical DO / Temperature readings</div>
+            </div>
+
             <div class="control-strip">
               <div class="pond-bar">
                 <label for="pondInput">Active Pond:</label>
@@ -755,6 +773,23 @@
 
           <!-- TAB 2: pH & Salinity (Soon to be develop) -->
           <div id="tabWaterQuality" class="tab-pane">
+            <div class="hmi-panel">
+              <div class="chart-header">
+                <span class="panel-title">pH &amp; Salinity Trend Preview</span>
+                <div class="chart-controls">
+                  <button type="button" class="tf-btn ph-sal-tf-btn" data-tf="5m" data-ms="300000">5m</button>
+                  <button type="button" class="tf-btn ph-sal-tf-btn active" data-tf="15m" data-ms="900000">15m</button>
+                  <button type="button" class="tf-btn ph-sal-tf-btn" data-tf="1h" data-ms="3600000">1hr</button>
+                  <button type="button" class="tf-btn ph-sal-tf-btn" data-tf="1d" data-ms="86400000">1day</button>
+                  <span class="soon-badge">Soon to be develop</span>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="phSalinityChart"></canvas>
+              </div>
+              <div id="phSalinityChartStatus" class="chart-status">Soon to be develop (CH-03 pH &amp; CH-04 Salinity sensors not yet connected)</div>
+            </div>
+
             <div class="hmi-tile-row-two">
               <div id="phCard" class="hmi-tile ph-tile soon-tile">
                 <div class="tile-header">
@@ -901,6 +936,9 @@
   <script src="./pond.js"></script>
   <script src="./weather.js"></script>
   <script src="./chart-history.js"></script>
+  <script src="./do-temp-chart.js"></script>
+  <script src="./ph-salinity-chart.js"></script>
+  <script src="./hmi-ui.js"></script>
   <script src="./alerts-mqtt.js"></script>
 
   <script>
@@ -965,7 +1003,7 @@
     const toggleSeriesBtn = document.getElementById("toggleSeriesBtn");
     const clearChartBtn = document.getElementById("clearChartBtn");
     const chartStatus = document.getElementById("chartStatus");
-    const tfButtons = Array.from(document.querySelectorAll(".tf-btn"));
+    const tfButtons = Array.from(document.querySelectorAll("#tfBar .tf-btn"));
 
     const weatherCond = document.getElementById("weatherCond");
     const wAirTemp = document.getElementById("wAirTemp");
@@ -974,35 +1012,6 @@
     const weatherHourly = document.getElementById("weatherHourly");
     const weatherMeta = document.getElementById("weatherMeta");
     const refreshWeatherBtn = document.getElementById("refreshWeatherBtn");
-
-    function activateTab(tabId) {
-      document.querySelectorAll(".hmi-tab-btn").forEach((b) => {
-        b.classList.toggle("active", b.dataset.tab === tabId);
-      });
-      document.querySelectorAll(".tab-pane").forEach((p) => {
-        p.classList.toggle("active", p.id === tabId);
-      });
-      if (tabId === "tabTrend" && typeof telemetryChart !== "undefined") {
-        telemetryChart.resize();
-      }
-    }
-
-    document.querySelectorAll(".hmi-tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => activateTab(btn.dataset.tab));
-    });
-
-    document.getElementById("railEspBtn")?.addEventListener("click", () => {
-      maintenanceText.textContent = "ESP32 38-pin controller: active ang 3.3V logic rail at Wi-Fi/MQTT telemetry bridge.";
-    });
-    document.getElementById("railMaxBtn")?.addEventListener("click", () => {
-      maintenanceText.textContent = "MAX3232 (HW-044) serial converter: may fault kaya naka-pause muna ang serial data mula sa Lutron DO-5510.";
-    });
-    document.getElementById("railPwrBtn")?.addEventListener("click", () => {
-      maintenanceText.textContent = "9V DC power supply: na-verify sa 9.33V para sa field enclosure power rail.";
-    });
-    document.getElementById("railPauseBtn")?.addEventListener("click", () => {
-      activateTab("tabWeatherLog");
-    });
 
     const ctx = document.getElementById("telemetryChart").getContext("2d");
     const telemetryChart = new Chart(ctx, {
@@ -1062,6 +1071,15 @@
       }
     });
 
+    if (typeof renderChartForTimeframe === "function") {
+      const baseRenderChart = renderChartForTimeframe;
+      renderChartForTimeframe = function (extraMsg = "") {
+        baseRenderChart(extraMsg);
+        if (typeof syncDoTempTabChart === "function") syncDoTempTabChart();
+        if (typeof syncPhSalinityChart === "function") syncPhSalinityChart();
+      };
+    }
+
     savePondBtn.addEventListener("click", () => applyPondName(pondInput.value, true));
     pondInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
@@ -1090,6 +1108,11 @@
       showTempSeries = !showTempSeries;
       telemetryChart.data.datasets[2].hidden = !showTempSeries;
       telemetryChart.options.scales.yTemp.display = showTempSeries;
+      if (typeof doTempTabChart !== "undefined" && doTempTabChart) {
+        doTempTabChart.data.datasets[2].hidden = !showTempSeries;
+        doTempTabChart.options.scales.yTemp.display = showTempSeries;
+        doTempTabChart.update();
+      }
       toggleSeriesBtn.textContent = showTempSeries ? "DO Only" : "DO + Temp";
       telemetryChart.update();
     });
@@ -1128,6 +1151,8 @@
     loadPointsFromStorage();
     normalizeAndPrunePoints();
     renderChartForTimeframe();
+    if (typeof syncDoTempTabChart === "function") syncDoTempTabChart();
+    if (typeof syncPhSalinityChart === "function") syncPhSalinityChart();
     fetchSheetHistory();
     fetchWeatherWidget();
   </script>
