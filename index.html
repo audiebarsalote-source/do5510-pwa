@@ -623,7 +623,6 @@
       .weather-hourly { grid-template-columns: repeat(3, 1fr); }
     }
 
-    /* Fix horizontal clipping & overflow on mobile screens */
     .hmi-bezel,
     .hmi-screen,
     .hmi-body,
@@ -653,27 +652,11 @@
     }
 
     @media (max-width: 760px) {
-      body {
-        padding: 8px;
-      }
-
-      .hmi-bezel {
-        padding: 8px;
-        border-radius: 12px;
-      }
-
-      .hmi-main {
-        padding: 10px;
-        border-right: none;
-      }
-
-      .value {
-        font-size: 1.65rem;
-      }
-
-      .chart-wrap {
-        height: 210px;
-      }
+      body { padding: 8px; }
+      .hmi-bezel { padding: 8px; border-radius: 12px; }
+      .hmi-main { padding: 10px; border-right: none; }
+      .value { font-size: 1.65rem; }
+      .chart-wrap { height: 210px; }
     }
   </style>
 </head>
@@ -708,8 +691,8 @@
           </section>
 
           <div id="maintenanceBanner" class="maintenance-banner" role="status">
-            <strong>System Maintenance — MAX3232 (HW-044) Fault:</strong>
-            <span id="maintenanceText">Naka-pause muna ang live serial telemetry ng Lutron DO-5510 dahil sira ang MAX3232 (HW-044) module. Hinihintay na ang pamalit.</span>
+            <strong>System Status Note:</strong>
+            <span id="maintenanceText">Aktibo ang live serial telemetry ng Lutron DO-5510.</span>
           </div>
 
           <div id="alertBanner" class="alert-banner">
@@ -961,6 +944,7 @@
     </div>
   </div>
 
+  <!-- 1. Config, DOM Elements & Shared State -->
   <script>
     const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
     const TOPIC = "aquaculture/do5510/telemetry";
@@ -974,18 +958,1075 @@
     const MAX_STORED_POINTS = 5000;
     const ONE_YEAR_MS = 31536000000;
     const STORAGE_KEY = "do5510_points_v2";
+
+    const doVal = document.getElementById("doVal");
+    const tempVal = document.getElementById("tempVal");
+    const freshVal = document.getElementById("freshVal");
+    const connBadge = document.getElementById("connBadge");
+    const tsVal = document.getElementById("tsVal");
+    const doCard = document.getElementById("doCard");
+    const alertBanner = document.getElementById("alertBanner");
+    const maintenanceText = document.getElementById("maintenanceText");
+    const pondBadge = document.getElementById("pondBadge");
+    const pondInput = document.getElementById("pondInput");
+    const savePondBtn = document.getElementById("savePondBtn");
+    const refreshWeatherBtn = document.getElementById("refreshWeatherBtn");
+    const wAirTemp = document.getElementById("wAirTemp");
+    const wRainProb = document.getElementById("wRainProb");
+    const wWind = document.getElementById("wWind");
+    const weatherCond = document.getElementById("weatherCond");
+    const weatherHourly = document.getElementById("weatherHourly");
+    const weatherMeta = document.getElementById("weatherMeta");
+    const chartStatus = document.getElementById("chartStatus");
+    const filterPondBtn = document.getElementById("filterPondBtn");
+    const reloadHistoryBtn = document.getElementById("reloadHistoryBtn");
+    const toggleSeriesBtn = document.getElementById("toggleSeriesBtn");
+    const clearChartBtn = document.getElementById("clearChartBtn");
+
+    let activePond = DEFAULT_POND_NAME;
+    let latestLiveWeather = null;
+    let lastAlertAt = 0;
+
+    let pointsBuffer = [];
+    let visiblePoints = [];
+    let selectedTf = "5m";
+    let selectedWindowMs = 300000;
+    let filterByActivePond = true;
+    let showTempSeries = true;
+    let lastStatusExtra = "";
   </script>
 
-  <script src="./maintenance.js"></script>
-  <script src="./pond.js"></script>
-  <script src="./weather.js"></script>
-  <script src="./chart-history.js"></script>
-  <script src="./do-temp-chart.js"></script>
-  <script src="./ph-salinity-chart.js"></script>
-  <script src="./hmi-ui.js"></script>
-  <script src="./alerts-mqtt.js"></script>
-
+  <!-- 2. maintenance.js -->
   <script>
+    const MAINTENANCE_MODE = false;
+    const MAINTENANCE_MESSAGE =
+      "Aktibo na ang live serial telemetry ng Lutron DO-5510 sa pamamagitan ng MAX3232 at ESP32.";
+
+    function applyMaintenanceState() {
+      const banner = document.getElementById("maintenanceBanner");
+      const text = document.getElementById("maintenanceText");
+      const badge = document.getElementById("connBadge");
+      const fresh = document.getElementById("freshVal");
+
+      if (MAINTENANCE_MODE) {
+        if (banner) banner.style.display = "block";
+        if (text) text.textContent = MAINTENANCE_MESSAGE;
+        if (badge) {
+          badge.textContent = "Under Maintenance";
+          badge.className = "badge maint";
+        }
+        if (fresh) fresh.textContent = "Maintenance";
+      } else {
+        if (banner) banner.style.display = "none";
+        if (badge && badge.textContent === "Under Maintenance") {
+          badge.textContent = "Connecting...";
+          badge.className = "badge";
+        }
+        if (fresh && fresh.textContent === "Maintenance") {
+          fresh.textContent = "Waiting...";
+        }
+      }
+    }
+  </script>
+
+  <!-- 3. pond.js -->
+  <script>
+    function normalizePondKey(name) {
+      return String(name || "").trim().toUpperCase();
+    }
+
+    function applyPondName(newName, persist = true) {
+      const cleaned = String(newName || "").trim() || DEFAULT_POND_NAME;
+      activePond = cleaned;
+      if (pondInput) pondInput.value = cleaned;
+      if (pondBadge) pondBadge.textContent = `Pond: ${cleaned}`;
+      document.title = `${cleaned} • DO-5510 Live Telemetry`;
+      if (persist) {
+        try {
+          localStorage.setItem(POND_STORAGE_KEY, cleaned);
+        } catch (e) {}
+      }
+      if (typeof renderChartForTimeframe === "function") {
+        renderChartForTimeframe(lastStatusExtra);
+      }
+      if (typeof syncDoTempTabChart === "function") {
+        syncDoTempTabChart();
+      }
+      if (typeof syncPhSalinityChart === "function") {
+        syncPhSalinityChart();
+      }
+    }
+
+    function loadPondName() {
+      try {
+        const saved = localStorage.getItem(POND_STORAGE_KEY);
+        applyPondName(saved || DEFAULT_POND_NAME, false);
+      } catch (e) {
+        applyPondName(DEFAULT_POND_NAME, false);
+      }
+    }
+  </script>
+
+  <!-- 4. weather.js -->
+  <script>
+    function describeWeatherCode(code) {
+      if (code === null || code === undefined || code === "") return "";
+      const c = Number(code);
+      if (Number.isNaN(c)) return String(code);
+      if (c === 0) return "Clear sky";
+      if (c === 1 || c === 2 || c === 3) return "Partly cloudy / Overcast";
+      if (c === 45 || c === 48) return "Foggy";
+      if (c >= 51 && c <= 57) return "Drizzle";
+      if (c >= 61 && c <= 67) return "Rain";
+      if (c >= 80 && c <= 82) return "Rain showers";
+      if (c >= 95) return "Thunderstorm";
+      return "Code " + c;
+    }
+
+    function extractWeatherMeta(rawObj) {
+      if (!rawObj || typeof rawObj !== "object") return null;
+      const airTemp = toOptionalNumber(
+        rawObj.airTemp ?? rawObj.air_temp ?? rawObj["Air Temp (°C)"]
+      );
+      const rainProb = toOptionalNumber(
+        rawObj.rainProb ?? rawObj.rain_prob ?? rawObj["Rain Prob (%)"]
+      );
+      const precip = toOptionalNumber(
+        rawObj.precip ?? rawObj["Precip (mm)"]
+      );
+      const wind = toOptionalNumber(rawObj.wind ?? rawObj["Wind (km/h)"]);
+      const weatherCode = toOptionalNumber(
+        rawObj.weatherCode ?? rawObj.weather_code ?? rawObj["Weather Code"]
+      );
+
+      if (
+        airTemp === null &&
+        rainProb === null &&
+        precip === null &&
+        wind === null &&
+        weatherCode === null
+      ) {
+        return null;
+      }
+      return { airTemp, rainProb, precip, wind, weatherCode };
+    }
+
+    async function fetchWeatherWidget() {
+      try {
+        if (weatherCond) weatherCond.textContent = "Updating forecast...";
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${SITE_LAT}&longitude=${SITE_LON}&current=temperature_2m,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability&forecast_days=2&timezone=Asia%2FManila`;
+        const res = await fetch(url, { cache: "no-store" });
+        const data = await res.json();
+
+        const current = data.current || {};
+        const hourlyTimes = (data.hourly && data.hourly.time) || [];
+        const hourlyTemps = (data.hourly && data.hourly.temperature_2m) || [];
+        const hourlyProbs = (data.hourly && data.hourly.precipitation_probability) || [];
+
+        const nowHourIsoPrefix = new Date()
+          .toLocaleString("sv-SE", { timeZone: "Asia/Manila" })
+          .slice(0, 13);
+        let startIdx = hourlyTimes.findIndex((t) => t.startsWith(nowHourIsoPrefix));
+        if (startIdx < 0) startIdx = 0;
+
+        const currentRainProb =
+          hourlyProbs[startIdx] !== undefined ? Number(hourlyProbs[startIdx]) : null;
+        const airTempNum = toOptionalNumber(current.temperature_2m);
+        const precipNum = toOptionalNumber(current.precipitation);
+        const windNum = toOptionalNumber(current.wind_speed_10m);
+        const codeNum = toOptionalNumber(current.weather_code);
+
+        latestLiveWeather = {
+          airTemp: airTempNum,
+          rainProb: currentRainProb,
+          precip: precipNum,
+          wind: windNum,
+          weatherCode: codeNum
+        };
+
+        if (weatherCond) {
+          weatherCond.textContent = `${describeWeatherCode(codeNum)} • Precip: ${
+            precipNum ?? 0
+          } mm`;
+        }
+        if (wAirTemp) {
+          wAirTemp.textContent =
+            airTempNum !== null ? `${airTempNum.toFixed(1)} °C` : "-- °C";
+        }
+        if (wRainProb) {
+          wRainProb.textContent =
+            currentRainProb !== null ? `${currentRainProb} %` : "-- %";
+        }
+        if (wWind) {
+          wWind.textContent =
+            windNum !== null ? `${windNum.toFixed(1)} km/h` : "-- km/h";
+        }
+
+        const slots = [];
+        for (let i = startIdx; i < Math.min(startIdx + 6, hourlyTimes.length); i++) {
+          const label = hourlyTimes[i].slice(11, 16);
+          const tVal =
+            hourlyTemps[i] !== undefined ? `${Math.round(hourlyTemps[i])}°` : "--";
+          const rVal =
+            hourlyProbs[i] !== undefined ? `${hourlyProbs[i]}%` : "--";
+          slots.push(`
+            <div class="hour-pill">
+              <div class="h-time">${label}</div>
+              <div class="h-temp">${tVal}</div>
+              <div class="h-rain">💧${rVal}</div>
+            </div>
+          `);
+        }
+        if (weatherHourly) weatherHourly.innerHTML = slots.join("");
+        const updatedAt = new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+        if (weatherMeta) {
+          weatherMeta.textContent = `Updated ${updatedAt} • Also auto-saved on 15-min Sheet logs`;
+        }
+      } catch (err) {
+        if (weatherCond) {
+          weatherCond.textContent = "Weather forecast unavailable (offline)";
+        }
+      }
+    }
+  </script>
+
+  <!-- 5. chart-history.js -->
+  <script>
+    function parseTimestampMs(rawTs) {
+      if (!rawTs) return Date.now();
+      const normalized = String(rawTs).trim().replace(" ", "T");
+      const parsed = Date.parse(normalized);
+      return Number.isNaN(parsed) ? Date.now() : parsed;
+    }
+
+    function formatLabelForTf(tsMs, tf) {
+      const d = new Date(tsMs);
+      if (tf === "1m" || tf === "5m" || tf === "10m" || tf === "15m" || tf === "30m") {
+        return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      }
+      if (tf === "1h" || tf === "4h" || tf === "1d") {
+        return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      }
+      return d.toLocaleDateString([], { month: "short", day: "numeric" });
+    }
+
+    function savePointsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(pointsBuffer));
+      } catch (e) {}
+    }
+
+    function loadPointsFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          pointsBuffer = parsed.filter((pt) => pt && typeof pt.tsMs === "number");
+        }
+      } catch (e) {
+        pointsBuffer = [];
+      }
+    }
+
+    function normalizeAndPrunePoints() {
+      pointsBuffer.sort((a, b) => a.tsMs - b.tsMs);
+      const deduped = [];
+      for (const pt of pointsBuffer) {
+        const prev = deduped[deduped.length - 1];
+        if (prev && prev.tsMs === pt.tsMs && normalizePondKey(prev.pond) === normalizePondKey(pt.pond)) {
+          deduped[deduped.length - 1] = {
+            ...prev,
+            ...pt,
+            weather: pt.weather || prev.weather || null
+          };
+        } else {
+          deduped.push(pt);
+        }
+      }
+      const minKeepMs = Date.now() - ONE_YEAR_MS;
+      pointsBuffer = deduped
+        .filter((pt) => pt.tsMs >= minKeepMs)
+        .slice(-MAX_STORED_POINTS);
+    }
+
+    const trendCanvas = document.getElementById("telemetryChart");
+    const telemetryChart = trendCanvas
+      ? new Chart(trendCanvas.getContext("2d"), {
+          type: "line",
+          data: {
+            labels: [],
+            datasets: [
+              {
+                label: "DO (mg/L)",
+                data: [],
+                borderColor: "#0284c7",
+                backgroundColor: "rgba(2, 132, 199, 0.16)",
+                borderWidth: 2.5,
+                tension: 0.25,
+                pointRadius: 3,
+                pointBackgroundColor: "#0284c7",
+                yAxisID: "yDo"
+              },
+              {
+                label: "0.50 Threshold",
+                data: [],
+                borderColor: "#dc2626",
+                borderDash: [5, 5],
+                borderWidth: 1.75,
+                pointRadius: 0,
+                fill: false,
+                yAxisID: "yDo"
+              },
+              {
+                label: "Temp (°C)",
+                data: [],
+                borderColor: "#15803d",
+                backgroundColor: "rgba(21, 128, 61, 0.14)",
+                borderWidth: 2.5,
+                tension: 0.25,
+                pointRadius: 3,
+                pointBackgroundColor: "#15803d",
+                yAxisID: "yTemp"
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: {
+                labels: {
+                  color: "#0f172a",
+                  boxWidth: 14,
+                  padding: 14,
+                  font: { size: 12, weight: "700" }
+                }
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: "#334155", maxTicksLimit: 6, font: { size: 11, weight: "600" } },
+                grid: { color: "rgba(15, 23, 42, 0.08)" }
+              },
+              yDo: {
+                type: "linear",
+                position: "left",
+                beginAtZero: true,
+                title: { display: true, text: "DO (mg/L)", color: "#0369a1", font: { size: 12, weight: "700" } },
+                ticks: { color: "#0369a1", font: { size: 11, weight: "600" } },
+                grid: { color: "rgba(15, 23, 42, 0.08)" }
+              },
+              yTemp: {
+                type: "linear",
+                position: "right",
+                display: true,
+                title: { display: true, text: "Temp (°C)", color: "#15803d", font: { size: 12, weight: "700" } },
+                ticks: { color: "#15803d", font: { size: 11, weight: "600" } },
+                grid: { drawOnChartArea: false }
+              }
+            }
+          }
+        })
+      : null;
+
+    function renderChartForTimeframe(extraMsg = "") {
+      lastStatusExtra = extraMsg;
+      const nowMs = Date.now();
+      const cutoffMs = nowMs - selectedWindowMs;
+      const activeKey = normalizePondKey(activePond);
+
+      visiblePoints = pointsBuffer.filter((pt) => {
+        if (pt.tsMs < cutoffMs) return false;
+        if (!filterByActivePond) return true;
+        return normalizePondKey(pt.pond) === activeKey;
+      });
+
+      if (typeof telemetryChart !== "undefined" && telemetryChart) {
+        telemetryChart.data.labels = visiblePoints.map((pt) => formatLabelForTf(pt.tsMs, selectedTf));
+        telemetryChart.data.datasets[0].data = visiblePoints.map((pt) =>
+          Number.isNaN(pt.doNum) ? null : pt.doNum
+        );
+        telemetryChart.data.datasets[1].data = visiblePoints.map(() => DO_ALERT_THRESHOLD);
+        telemetryChart.data.datasets[2].data = visiblePoints.map((pt) =>
+          Number.isNaN(pt.tempNum) ? null : pt.tempNum
+        );
+        telemetryChart.data.datasets[2].hidden = !showTempSeries;
+        telemetryChart.options.scales.yTemp.display = showTempSeries;
+        telemetryChart.update();
+      }
+
+      const scopeLabel = filterByActivePond ? `Pond: ${activePond}` : `All Ponds (Active: ${activePond})`;
+      const suffix = extraMsg ? ` • ${extraMsg}` : "";
+      if (chartStatus) {
+        chartStatus.textContent = `${scopeLabel} • Timeframe: ${selectedTf} • Showing ${visiblePoints.length} point(s) (Saved: ${pointsBuffer.length})${suffix}`;
+      }
+    }
+
+    function addTelemetryPoint(rawTs, doNum, tempNum, persist = true, pondTag = "", weatherObj = null) {
+      const tsMs = parseTimestampMs(rawTs);
+      const resolvedPond = String(pondTag || "").trim();
+      pointsBuffer.push({
+        tsMs,
+        rawTs: rawTs || "",
+        pond: resolvedPond,
+        doNum: Number.isNaN(Number(doNum)) ? NaN : Number(doNum),
+        tempNum: Number.isNaN(Number(tempNum)) ? NaN : Number(tempNum),
+        weather: extractWeatherMeta(weatherObj)
+      });
+      normalizeAndPrunePoints();
+      if (persist) savePointsToStorage();
+      renderChartForTimeframe(lastStatusExtra);
+      if (typeof syncDoTempTabChart === "function") {
+        syncDoTempTabChart();
+      }
+      if (typeof syncPhSalinityChart === "function") {
+        syncPhSalinityChart();
+      }
+    }
+
+    async function fetchSheetHistory() {
+      if (!WEB_APP_URL) {
+        renderChartForTimeframe("Local cache active");
+        return;
+      }
+      try {
+        if (chartStatus) {
+          chartStatus.textContent = `Pond: ${activePond} • Timeframe: ${selectedTf} • Syncing history from Sheet...`;
+        }
+        const res = await fetch(WEB_APP_URL, { cache: "no-store" });
+        const json = await res.json();
+        if (!json.ok || !Array.isArray(json.rows)) {
+          renderChartForTimeframe("Sheet sync returned no rows");
+          return;
+        }
+        for (const r of json.rows) {
+          const rowPond = r.pond ?? r.Pond ?? "";
+          const rowWeather = extractWeatherMeta(r);
+          addTelemetryPoint(
+            r.timestamp ?? r.Timestamp,
+            r.do ?? r["DO (mg/L)"],
+            r.temp ?? r["Temp (°C)"],
+            false,
+            rowPond,
+            rowWeather
+          );
+        }
+        savePointsToStorage();
+        renderChartForTimeframe(`Synced ${json.rows.length} sheet row(s)`);
+      } catch (err) {
+        renderChartForTimeframe("Using saved local points (Sheet sync offline/blocked)");
+      }
+    }
+  </script>
+
+  <!-- 6. do-temp-chart.js -->
+  <script>
+    let doTabTf = "5m";
+    let doTabWindowMs = 300000;
+    let doTabVisiblePoints = [];
+
+    const doTempChartStatus = document.getElementById("doTempChartStatus");
+    const doTfButtons = Array.from(document.querySelectorAll(".do-tf-btn"));
+
+    function createDoTempLineConfig(getSourcePoints) {
+      return {
+        type: "line",
+        data: {
+          labels: [],
+          datasets: [
+            {
+              label: "DO (mg/L)",
+              data: [],
+              borderColor: "#0284c7",
+              backgroundColor: "rgba(2, 132, 199, 0.16)",
+              borderWidth: 2.5,
+              tension: 0.25,
+              pointRadius: 3,
+              pointBackgroundColor: "#0284c7",
+              yAxisID: "yDo"
+            },
+            {
+              label: "0.50 Threshold",
+              data: [],
+              borderColor: "#dc2626",
+              borderDash: [5, 5],
+              borderWidth: 1.75,
+              pointRadius: 0,
+              fill: false,
+              yAxisID: "yDo"
+            },
+            {
+              label: "Temp (°C)",
+              data: [],
+              borderColor: "#15803d",
+              backgroundColor: "rgba(21, 128, 61, 0.14)",
+              borderWidth: 2.5,
+              tension: 0.25,
+              pointRadius: 3,
+              pointBackgroundColor: "#15803d",
+              yAxisID: "yTemp"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: {
+              labels: {
+                color: "#0f172a",
+                boxWidth: 14,
+                padding: 14,
+                font: { size: 12, weight: "700" }
+              }
+            },
+            tooltip: {
+              backgroundColor: "#0f172a",
+              titleColor: "#f8fafc",
+              bodyColor: "#e2e8f0",
+              callbacks: {
+                title: (items) => {
+                  if (!items || !items.length) return "";
+                  const pts = getSourcePoints();
+                  const pt = pts[items[0].dataIndex];
+                  if (!pt) return items[0].label;
+                  const tsLabel = pt.rawTs || new Date(pt.tsMs).toLocaleString();
+                  return pt.pond ? `${tsLabel} • ${pt.pond}` : tsLabel;
+                },
+                afterBody: (items) => {
+                  if (!items || !items.length) return [];
+                  const pts = getSourcePoints();
+                  const pt = pts[items[0].dataIndex];
+                  const w = pt && pt.weather;
+                  if (!w) return ["Weather: No historical data on this row"];
+                  const lines = [];
+                  const cond = typeof describeWeatherCode === "function" ? describeWeatherCode(w.weatherCode) : "";
+                  if (cond) lines.push(`Weather: ${cond}`);
+                  const parts1 = [];
+                  if (w.airTemp !== null) parts1.push(`Air: ${w.airTemp.toFixed(1)}°C`);
+                  if (w.rainProb !== null) parts1.push(`Rain: ${w.rainProb}%`);
+                  if (parts1.length) lines.push(parts1.join(" • "));
+                  const parts2 = [];
+                  if (w.precip !== null) parts2.push(`Precip: ${w.precip} mm`);
+                  if (w.wind !== null) parts2.push(`Wind: ${w.wind.toFixed(1)} km/h`);
+                  if (parts2.length) lines.push(parts2.join(" • "));
+                  return lines;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: "#334155", maxTicksLimit: 6, font: { size: 11, weight: "600" } },
+              grid: { color: "rgba(15, 23, 42, 0.08)" }
+            },
+            yDo: {
+              type: "linear",
+              position: "left",
+              beginAtZero: true,
+              title: { display: true, text: "DO (mg/L)", color: "#0369a1", font: { size: 12, weight: "700" } },
+              ticks: { color: "#0369a1", font: { size: 11, weight: "600" } },
+              grid: { color: "rgba(15, 23, 42, 0.08)" }
+            },
+            yTemp: {
+              type: "linear",
+              position: "right",
+              display: true,
+              title: { display: true, text: "Temp (°C)", color: "#15803d", font: { size: 12, weight: "700" } },
+              ticks: { color: "#15803d", font: { size: 11, weight: "600" } },
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      };
+    }
+
+    const doTabCanvas = document.getElementById("doTempTabChart");
+    const doTempTabChart = doTabCanvas
+      ? new Chart(doTabCanvas.getContext("2d"), createDoTempLineConfig(() => doTabVisiblePoints))
+      : null;
+
+    function syncDoTempTabChart() {
+      if (!doTempTabChart) return;
+
+      const basePool = filterByActivePond
+        ? pointsBuffer.filter((p) => normalizePondKey(p.pond || DEFAULT_POND_NAME) === normalizePondKey(activePond))
+        : pointsBuffer.slice();
+
+      const cutoff = Date.now() - doTabWindowMs;
+      const filtered = basePool.filter((p) => p.tsMs >= cutoff);
+      doTabVisiblePoints = filtered.length ? filtered : basePool.slice(-20);
+
+      doTempTabChart.data.labels = doTabVisiblePoints.map((p) =>
+        new Date(p.tsMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+      );
+      doTempTabChart.data.datasets[0].data = doTabVisiblePoints.map((p) =>
+        Number.isNaN(Number(p.doNum)) ? null : Number(p.doNum)
+      );
+      doTempTabChart.data.datasets[1].data = doTabVisiblePoints.map(() => DO_ALERT_THRESHOLD);
+      doTempTabChart.data.datasets[2].data = doTabVisiblePoints.map((p) =>
+        Number.isNaN(Number(p.tempNum)) ? null : Number(p.tempNum)
+      );
+      doTempTabChart.data.datasets[2].hidden = !showTempSeries;
+      doTempTabChart.options.scales.yTemp.display = showTempSeries;
+      doTempTabChart.update();
+
+      if (doTempChartStatus) {
+        doTempChartStatus.textContent = `Window: ${doTabTf} • Points shown: ${doTabVisiblePoints.length} • Pond: ${activePond}`;
+      }
+    }
+
+    doTfButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        doTfButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        doTabTf = btn.dataset.tf;
+        doTabWindowMs = Number(btn.dataset.ms);
+        syncDoTempTabChart();
+      });
+    });
+  </script>
+
+  <!-- 7. ph-salinity-chart.js -->
+  <script>
+    let phSalTabTf = "15m";
+    let phSalTabWindowMs = 900000;
+
+    const phSalinityChartStatus = document.getElementById("phSalinityChartStatus");
+    const phSalTfButtons = Array.from(document.querySelectorAll(".ph-sal-tf-btn"));
+
+    const phSalCanvas = document.getElementById("phSalinityChart");
+    const phSalinityChart = phSalCanvas
+      ? new Chart(phSalCanvas.getContext("2d"), {
+          type: "line",
+          data: {
+            labels: [],
+            datasets: [
+              {
+                label: "pH Level (Target 7.5–8.5)",
+                data: [],
+                borderColor: "#15803d",
+                backgroundColor: "rgba(21, 128, 61, 0.14)",
+                borderWidth: 2.5,
+                tension: 0.25,
+                pointRadius: 2.5,
+                yAxisID: "yPh"
+              },
+              {
+                label: "Salinity (ppt, Target 15–25)",
+                data: [],
+                borderColor: "#0284c7",
+                backgroundColor: "rgba(2, 132, 199, 0.14)",
+                borderWidth: 2.5,
+                tension: 0.25,
+                pointRadius: 2.5,
+                yAxisID: "ySal"
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: {
+                labels: {
+                  color: "#0f172a",
+                  boxWidth: 14,
+                  padding: 14,
+                  font: { size: 12, weight: "700" }
+                }
+              },
+              tooltip: {
+                backgroundColor: "#0f172a",
+                titleColor: "#f8fafc",
+                bodyColor: "#e2e8f0"
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: "#334155", maxTicksLimit: 6, font: { size: 11, weight: "600" } },
+                grid: { color: "rgba(15, 23, 42, 0.08)" }
+              },
+              yPh: {
+                type: "linear",
+                position: "left",
+                min: 0,
+                max: 14,
+                title: { display: true, text: "pH", color: "#15803d", font: { size: 12, weight: "700" } },
+                ticks: { color: "#15803d", font: { size: 11, weight: "600" } },
+                grid: { color: "rgba(15, 23, 42, 0.08)" }
+              },
+              ySal: {
+                type: "linear",
+                position: "right",
+                min: 0,
+                max: 40,
+                title: { display: true, text: "Salinity (ppt)", color: "#0369a1", font: { size: 12, weight: "700" } },
+                ticks: { color: "#0369a1", font: { size: 11, weight: "600" } },
+                grid: { drawOnChartArea: false }
+              }
+            }
+          }
+        })
+      : null;
+
+    function syncPhSalinityChart() {
+      if (!phSalinityChart) return;
+
+      const basePool = filterByActivePond
+        ? pointsBuffer.filter((p) => normalizePondKey(p.pond || DEFAULT_POND_NAME) === normalizePondKey(activePond))
+        : pointsBuffer.slice();
+
+      const cutoff = Date.now() - phSalTabWindowMs;
+      const filtered = basePool.filter((p) => p.tsMs >= cutoff);
+      const sample = filtered.length ? filtered : basePool.slice(-12);
+
+      phSalinityChart.data.labels = sample.length
+        ? sample.map((p) => new Date(p.tsMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))
+        : ["--"];
+      phSalinityChart.data.datasets[0].data = sample.map((p) => (typeof p.ph === "number" ? p.ph : null));
+      phSalinityChart.data.datasets[1].data = sample.map((p) => (typeof p.salinity === "number" ? p.salinity : null));
+      phSalinityChart.update();
+
+      if (phSalinityChartStatus) {
+        phSalinityChartStatus.textContent = `Window: ${phSalTabTf} • Soon to be develop (CH-03 pH & CH-04 Salinity sensors not yet connected)`;
+      }
+    }
+
+    phSalTfButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        phSalTfButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        phSalTabTf = btn.dataset.tf;
+        phSalTabWindowMs = Number(btn.dataset.ms);
+        syncPhSalinityChart();
+      });
+    });
+  </script>
+
+  <!-- 8. hmi-ui.js -->
+  <script>
+    function activateTab(tabId) {
+      document.querySelectorAll(".hmi-tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tabId);
+      });
+      document.querySelectorAll(".tab-pane").forEach((p) => {
+        p.classList.toggle("active", p.id === tabId);
+      });
+
+      if (tabId === "tabTelemetry") {
+        if (typeof syncDoTempTabChart === "function") syncDoTempTabChart();
+        if (typeof doTempTabChart !== "undefined" && doTempTabChart) doTempTabChart.resize();
+      } else if (tabId === "tabWaterQuality") {
+        if (typeof syncPhSalinityChart === "function") syncPhSalinityChart();
+        if (typeof phSalinityChart !== "undefined" && phSalinityChart) phSalinityChart.resize();
+      } else if (tabId === "tabTrend") {
+        if (typeof renderChartForTimeframe === "function") renderChartForTimeframe(lastStatusExtra);
+        if (typeof telemetryChart !== "undefined" && telemetryChart) telemetryChart.resize();
+      }
+    }
+
+    function showRailStatusNote(message) {
+      const banner = document.getElementById("maintenanceBanner");
+      const textEl =
+        typeof maintenanceText !== "undefined" && maintenanceText
+          ? maintenanceText
+          : document.getElementById("maintenanceText");
+
+      if (textEl) textEl.textContent = message;
+      if (banner) banner.style.display = "block";
+    }
+
+    document.querySelectorAll(".hmi-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => activateTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll("[data-open-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => activateTab(btn.dataset.openTab));
+    });
+
+    document.getElementById("railEspBtn")?.addEventListener("click", () => {
+      showRailStatusNote(
+        "ESP32 38-pin controller: active ang 3.3V logic rail at Wi-Fi/MQTT telemetry bridge."
+      );
+    });
+
+    document.getElementById("railMaxBtn")?.addEventListener("click", () => {
+      showRailStatusNote(
+        "MAX3232 serial converter: operational at nagpapadala ng live serial data mula sa Lutron DO-5510."
+      );
+    });
+
+    document.getElementById("railPwrBtn")?.addEventListener("click", () => {
+      showRailStatusNote(
+        "9V DC power supply: na-verify sa 9.33V para sa field enclosure power rail."
+      );
+    });
+
+    document.getElementById("railPauseBtn")?.addEventListener("click", () => {
+      activateTab("tabWeatherLog");
+    });
+
+    savePondBtn?.addEventListener("click", () => {
+      applyPondName(pondInput ? pondInput.value : DEFAULT_POND_NAME, true);
+    });
+
+    refreshWeatherBtn?.addEventListener("click", () => {
+      if (typeof fetchWeatherWidget === "function") fetchWeatherWidget();
+    });
+
+    filterPondBtn?.addEventListener("click", () => {
+      filterByActivePond = !filterByActivePond;
+      filterPondBtn.classList.toggle("active-toggle", filterByActivePond);
+      filterPondBtn.textContent = filterByActivePond ? "Pond Only" : "All Ponds";
+      renderChartForTimeframe(lastStatusExtra);
+      syncDoTempTabChart();
+      syncPhSalinityChart();
+    });
+
+    reloadHistoryBtn?.addEventListener("click", () => {
+      if (typeof fetchSheetHistory === "function") fetchSheetHistory();
+    });
+
+    toggleSeriesBtn?.addEventListener("click", () => {
+      showTempSeries = !showTempSeries;
+      toggleSeriesBtn.classList.toggle("active-toggle", !showTempSeries);
+      toggleSeriesBtn.textContent = showTempSeries ? "DO Only" : "Show Temp";
+      renderChartForTimeframe(lastStatusExtra);
+      syncDoTempTabChart();
+    });
+
+    clearChartBtn?.addEventListener("click", () => {
+      pointsBuffer = [];
+      savePointsToStorage();
+      renderChartForTimeframe("Cleared local points");
+      syncDoTempTabChart();
+      syncPhSalinityChart();
+    });
+
+    document.querySelectorAll("#tfBar .tf-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#tfBar .tf-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedTf = btn.dataset.tf;
+        selectedWindowMs = Number(btn.dataset.ms);
+        renderChartForTimeframe(lastStatusExtra);
+      });
+    });
+  </script>
+
+  <!-- 9. alerts-mqtt.js -->
+  <script>
+    function toOptionalNumber(val) {
+      if (val === null || val === undefined || val === "") return null;
+      const n = Number(val);
+      return Number.isNaN(n) ? null : n;
+    }
+
+    function playAlertBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const audioCtx = new AudioCtx();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 880;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        setTimeout(() => {
+          osc.stop();
+          audioCtx.close().catch(() => {});
+        }, 220);
+      } catch (e) {}
+    }
+
+    function triggerLowDoAlert(doValue, pondLabel) {
+      const now = Date.now();
+      const cooldown = typeof ALERT_COOLDOWN_MS === "number" ? ALERT_COOLDOWN_MS : 60000;
+      if (typeof doCard !== "undefined" && doCard) doCard.classList.add("alert");
+      if (typeof alertBanner !== "undefined" && alertBanner) {
+        alertBanner.style.display = "block";
+        alertBanner.textContent = `[${pondLabel}] LOW DISSOLVED OXYGEN ALERT (${Number(
+          doValue
+        ).toFixed(2)} mg/L < 0.50 mg/L)`;
+      }
+
+      if (now - lastAlertAt >= cooldown) {
+        lastAlertAt = now;
+        playAlertBeep();
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification(`Low DO Alert — ${pondLabel}`, {
+            body: `DO dropped to ${Number(doValue).toFixed(2)} mg/L (below 0.50 mg/L)`
+          });
+        }
+      }
+    }
+
+    function clearLowDoAlert() {
+      if (typeof doCard !== "undefined" && doCard) doCard.classList.remove("alert");
+      if (typeof alertBanner !== "undefined" && alertBanner) alertBanner.style.display = "none";
+    }
+
+    function handleTelemetryPayload(rawText) {
+      if (typeof MAINTENANCE_MODE !== "undefined" && MAINTENANCE_MODE) return;
+      let parsed = null;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch (e) {
+        return;
+      }
+      if (!parsed || typeof parsed !== "object") return;
+
+      const fallbackPond =
+        typeof activePond !== "undefined" && activePond
+          ? activePond
+          : typeof DEFAULT_POND_NAME !== "undefined"
+            ? DEFAULT_POND_NAME
+            : "DEV - ATB";
+
+      const threshold =
+        typeof DO_ALERT_THRESHOLD === "number" ? DO_ALERT_THRESHOLD : 0.5;
+
+      const doNum = toOptionalNumber(parsed.do ?? parsed["DO (mg/L)"]);
+      const tempNum = toOptionalNumber(parsed.temp ?? parsed["Temp (°C)"]);
+      const rawTs =
+        parsed.timestamp ?? parsed.Timestamp ?? new Date().toISOString();
+      const pondTag = String(parsed.pond ?? parsed.Pond ?? fallbackPond).trim();
+      const weatherObj =
+        typeof extractWeatherMeta === "function"
+          ? extractWeatherMeta(parsed) ||
+            (typeof latestLiveWeather !== "undefined" ? latestLiveWeather : null)
+          : typeof latestLiveWeather !== "undefined"
+            ? latestLiveWeather
+            : null;
+
+      if (doNum !== null) {
+        if (typeof doVal !== "undefined" && doVal) doVal.textContent = doNum.toFixed(2);
+        if (doNum < threshold) {
+          triggerLowDoAlert(doNum, pondTag || fallbackPond);
+        } else {
+          clearLowDoAlert();
+        }
+      }
+
+      if (tempNum !== null && typeof tempVal !== "undefined" && tempVal) {
+        tempVal.textContent = tempNum.toFixed(1);
+      }
+
+      if (typeof tsVal !== "undefined" && tsVal) tsVal.textContent = rawTs;
+      if (typeof freshVal !== "undefined" && freshVal) freshVal.textContent = "Live";
+      if (typeof connBadge !== "undefined" && connBadge) {
+        connBadge.textContent = "Online";
+        connBadge.className = "badge online";
+      }
+
+      if (typeof addTelemetryPoint === "function") {
+        addTelemetryPoint(rawTs, doNum, tempNum, true, pondTag, weatherObj);
+      }
+    }
+
+    (function initMqttTelemetry() {
+      if (typeof mqtt === "undefined") {
+        if (typeof connBadge !== "undefined" && connBadge) {
+          connBadge.textContent = "MQTT Error";
+          connBadge.className = "badge offline";
+        }
+        if (typeof freshVal !== "undefined" && freshVal) freshVal.textContent = "No MQTT Lib";
+        return;
+      }
+
+      const brokerUrl =
+        typeof BROKER_URL === "string" && BROKER_URL
+          ? BROKER_URL
+          : "wss://broker.hivemq.com:8884/mqtt";
+      const mqttTopic =
+        typeof TOPIC === "string" && TOPIC
+          ? TOPIC
+          : "aquaculture/do5510/telemetry";
+      const isMaint = typeof MAINTENANCE_MODE !== "undefined" && MAINTENANCE_MODE;
+
+      const clientId = "do5510-pwa-" + Math.random().toString(16).slice(2, 10);
+      const client = mqtt.connect(brokerUrl, {
+        clientId,
+        clean: true,
+        reconnectPeriod: 4000,
+        connectTimeout: 10000
+      });
+
+      client.on("connect", () => {
+        if (!isMaint && typeof connBadge !== "undefined" && connBadge) {
+          connBadge.textContent = "Connected";
+          connBadge.className = "badge online";
+        }
+        if (
+          !isMaint &&
+          typeof freshVal !== "undefined" &&
+          freshVal &&
+          freshVal.textContent === "Connecting..."
+        ) {
+          freshVal.textContent = "Waiting...";
+        }
+        client.subscribe(mqttTopic, { qos: 0 });
+      });
+
+      client.on("message", (topic, payload) => {
+        if (topic !== mqttTopic) return;
+        handleTelemetryPayload(payload.toString());
+      });
+
+      client.on("reconnect", () => {
+        if (!isMaint && typeof connBadge !== "undefined" && connBadge) {
+          connBadge.textContent = "Reconnecting";
+          connBadge.className = "badge";
+        }
+      });
+
+      client.on("offline", () => {
+        if (!isMaint && typeof connBadge !== "undefined" && connBadge) {
+          connBadge.textContent = "Offline";
+          connBadge.className = "badge offline";
+        }
+      });
+
+      client.on("error", () => {
+        if (!isMaint && typeof connBadge !== "undefined" && connBadge) {
+          connBadge.textContent = "Error";
+          connBadge.className = "badge offline";
+        }
+      });
+    })();
+  </script>
+
+  <!-- 10. Startup Initialization & Service Worker -->
+  <script>
+    window.addEventListener("DOMContentLoaded", () => {
+      if (typeof applyMaintenanceState === "function") applyMaintenanceState();
+      if (typeof loadPondName === "function") loadPondName();
+      if (typeof loadPointsFromStorage === "function") loadPointsFromStorage();
+      if (typeof normalizeAndPrunePoints === "function") normalizeAndPrunePoints();
+      if (typeof renderChartForTimeframe === "function") renderChartForTimeframe();
+      if (typeof syncDoTempTabChart === "function") syncDoTempTabChart();
+      if (typeof syncPhSalinityChart === "function") syncPhSalinityChart();
+      if (typeof fetchSheetHistory === "function") fetchSheetHistory();
+      if (typeof fetchWeatherWidget === "function") {
+        fetchWeatherWidget();
+        setInterval(fetchWeatherWidget, 900000);
+      }
+    });
+
     if ("serviceWorker" in navigator) {
       let refreshing = false;
       navigator.serviceWorker.addEventListener("controllerchange", () => {
