@@ -50,7 +50,6 @@
       min-height: 100vh;
     }
 
-    /* Clean Light Frame */
     .hmi-bezel {
       width: 100%;
       max-width: 960px;
@@ -70,7 +69,6 @@
       flex-direction: column;
     }
 
-    /* Top Aqua Blue to Fresh Green Bar */
     .hmi-topbar {
       background: var(--header-grad);
       padding: 10px 14px;
@@ -128,7 +126,6 @@
       border: 1px solid #a5f3fc;
     }
 
-    /* Main Workspace + Right Vertical Status Rail */
     .hmi-body {
       display: grid;
       grid-template-columns: 1fr 76px;
@@ -143,7 +140,6 @@
       border-right: 1px solid #e2e8f0;
     }
 
-    /* Value Proposition / System Overview Hero */
     .system-hero {
       background: linear-gradient(120deg, #ffffff 0%, #ecfeff 62%, #f0fdf4 100%);
       border: 1px solid #bae6fd;
@@ -263,7 +259,6 @@
       color: #b91c1c;
     }
 
-    /* Maintenance & Alert Strips */
     .maintenance-banner {
       background: var(--warn-soft);
       border: 1px solid #fcd34d;
@@ -291,7 +286,6 @@
       letter-spacing: 0.4px;
     }
 
-    /* Primary & Secondary Tiles */
     .hmi-tile-row-primary {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -632,7 +626,6 @@
 <body>
   <div class="hmi-bezel">
     <div class="hmi-screen">
-      <!-- Top Aqua Blue & Fresh Green Header -->
       <div class="hmi-topbar">
         <div class="hmi-nav-icons" role="tablist">
           <button type="button" class="hmi-tab-btn active" data-tab="tabTelemetry">📊 DO &amp; Temp</button>
@@ -645,10 +638,8 @@
         </div>
       </div>
 
-      <!-- Main Screen + Right Vertical Status Rail -->
       <div class="hmi-body">
         <div class="hmi-main">
-          <!-- Clear System Purpose / Value Proposition Banner -->
           <section class="system-hero" aria-label="System Purpose">
             <div>
               <div class="hero-kicker">Aquaculture Water Quality &amp; Telemetry System</div>
@@ -671,7 +662,6 @@
             [DEV - ATB] LOW DISSOLVED OXYGEN ALERT (&lt; 0.50 mg/L)
           </div>
 
-          <!-- TAB 1: Live DO & Temp Telemetry -->
           <div id="tabTelemetry" class="tab-pane active">
             <div id="secSensors" class="hmi-tile-row-primary">
               <div id="doCard" class="hmi-tile">
@@ -776,7 +766,6 @@
             </div>
           </div>
 
-          <!-- TAB 2: pH & Salinity (Soon to be develop) -->
           <div id="tabWaterQuality" class="tab-pane">
             <div class="hmi-panel">
               <div class="chart-header">
@@ -841,7 +830,6 @@
             </div>
           </div>
 
-          <!-- TAB 3: Graphical Trend Chart -->
           <div id="tabTrend" class="tab-pane">
             <div class="hmi-panel">
               <div class="chart-header">
@@ -875,7 +863,6 @@
             </div>
           </div>
 
-          <!-- TAB 4: Weather Hourly & Hardware Build Log -->
           <div id="tabWeatherLog" class="tab-pane">
             <div class="hmi-panel">
               <div class="chart-header">
@@ -900,7 +887,6 @@
           </div>
         </div>
 
-        <!-- Right Vertical Status & Quick-Action Rail -->
         <aside class="hmi-rail" aria-label="Hardware Status Rail">
           <div class="rail-group">
             <button type="button" id="railEspBtn" class="rail-slot ok" title="ESP32 3.3V Controller">ESP32<br/>3.3V</button>
@@ -914,7 +900,6 @@
         </aside>
       </div>
 
-      <!-- Bottom Status Bar -->
       <div class="hmi-bottombar">
         <span>Automated Water Quality Monitoring &amp; 15-Min Data Logging</span>
         <span>Alabel Site • Pond Telemetry</span>
@@ -1024,9 +1009,9 @@
       data: {
         labels: [],
         datasets: [
-          { label: "DO (mg/L)", data: [], borderColor: "#06b6d4", backgroundColor: "rgba(6, 182, 212, 0.14)", borderWidth: 2, tension: 0.25, pointRadius: 2.5, yAxisID: "yDo" },
-          { label: "0.50 Threshold", data: [], borderColor: "#dc2626", borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, fill: false, yAxisID: "yDo" },
-          { label: "Temp (°C)", data: [], borderColor: "#16a34a", backgroundColor: "rgba(22, 163, 74, 0.12)", borderWidth: 2, tension: 0.25, pointRadius: 2.5, yAxisID: "yTemp" }
+          { label: "DO (mg/L)", data: [], borderColor: "#0284c7", backgroundColor: "rgba(2, 132, 199, 0.16)", borderWidth: 2.5, tension: 0.25, pointRadius: 3, yAxisID: "yDo" },
+          { label: "0.50 Threshold", data: [], borderColor: "#dc2626", borderDash: [5, 5], borderWidth: 1.75, pointRadius: 0, fill: false, yAxisID: "yDo" },
+          { label: "Temp (°C)", data: [], borderColor: "#15803d", backgroundColor: "rgba(21, 128, 61, 0.14)", borderWidth: 2.5, tension: 0.25, pointRadius: 3, yAxisID: "yTemp" }
         ]
       },
       options: {
@@ -1035,8 +1020,11 @@
         animation: false,
         interaction: { mode: "index", intersect: false },
         plugins: {
-          legend: { labels: { color: "#334155", boxWidth: 12, font: { size: 11 } } },
+          legend: { labels: { color: "#0f172a", boxWidth: 14, padding: 14, font: { size: 12, weight: "700" } } },
           tooltip: {
+            backgroundColor: "#0f172a",
+            titleColor: "#f8fafc",
+            bodyColor: "#e2e8f0",
             callbacks: {
               title: (items) => {
                 if (!items || !items.length) return "";
@@ -1069,9 +1057,9 @@
           }
         },
         scales: {
-          x: { ticks: { color: "#64748b", maxTicksLimit: 6, font: { size: 10 } }, grid: { color: "rgba(148, 163, 184, 0.2)" } },
-          yDo: { type: "linear", position: "left", beginAtZero: true, title: { display: true, text: "DO (mg/L)", color: "#0891b2", font: { size: 11 } }, ticks: { color: "#64748b", font: { size: 10 } }, grid: { color: "rgba(148, 163, 184, 0.2)" } },
-          yTemp: { type: "linear", position: "right", display: true, title: { display: true, text: "Temp (°C)", color: "#16a34a", font: { size: 11 } }, ticks: { color: "#16a34a", font: { size: 10 } }, grid: { drawOnChartArea: false } }
+          x: { ticks: { color: "#334155", maxTicksLimit: 6, font: { size: 11, weight: "600" } }, grid: { color: "rgba(15, 23, 42, 0.08)" } },
+          yDo: { type: "linear", position: "left", beginAtZero: true, title: { display: true, text: "DO (mg/L)", color: "#0369a1", font: { size: 12, weight: "700" } }, ticks: { color: "#0369a1", font: { size: 11, weight: "600" } }, grid: { color: "rgba(15, 23, 42, 0.08)" } },
+          yTemp: { type: "linear", position: "right", display: true, title: { display: true, text: "Temp (°C)", color: "#15803d", font: { size: 12, weight: "700" } }, ticks: { color: "#15803d", font: { size: 11, weight: "600" } }, grid: { drawOnChartArea: false } }
         }
       }
     });
