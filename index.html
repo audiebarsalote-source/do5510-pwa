@@ -621,6 +621,58 @@
       .hmi-tile-row-secondary { grid-template-columns: repeat(2, 1fr); }
       .weather-hourly { grid-template-columns: repeat(3, 1fr); }
     }
+    /* Fix horizontal clipping & overflow on mobile screens */
+.hmi-bezel,
+.hmi-screen,
+.hmi-body,
+.hmi-main,
+.tab-pane,
+.hmi-panel,
+.hmi-tile,
+.tile-readout,
+.sub-tile,
+.control-strip {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hmi-screen {
+  overflow-x: clip;
+}
+
+.tile-readout .value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tile-readout .unit {
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+
+@media (max-width: 760px) {
+  body {
+    padding: 8px;
+  }
+
+  .hmi-bezel {
+    padding: 8px;
+    border-radius: 12px;
+  }
+
+  .hmi-main {
+    padding: 10px;
+    border-right: none;
+  }
+
+  .value {
+    font-size: 1.65rem;
+  }
+
+  .chart-wrap {
+    height: 210px;
+  }
+}
   </style>
 </head>
 <body>
