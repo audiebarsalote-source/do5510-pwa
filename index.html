@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2e1065" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>DEV - ATB • DO-5510 Live Telemetry</title>
+  <title>Development of an IoT-Based Automated Water Quality Monitoring and Data Logging System for Aquaculture Operations</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
@@ -16,15 +16,15 @@
       --outer-bg: #05060b;
       --bezel: #070810;
       --panel-bg: radial-gradient(circle at 18% 12%, #24124d 0%, #110d24 45%, #07080e 100%);
-      --tile-bg: linear-gradient(160deg, rgba(38, 22, 78, 0.72) 0%, rgba(13, 14, 26, 0.92) 100%);
+      --tile-bg: linear-gradient(160deg, rgba(38, 22, 78, 0.76) 0%, rgba(13, 14, 26, 0.94) 100%);
       --tile-dark: #07080f;
-      --tile-border: rgba(167, 139, 250, 0.22);
+      --tile-border: rgba(167, 139, 250, 0.24);
       --header-grad: linear-gradient(90deg, #1b0d3d 0%, #3b1778 52%, #190c36 100%);
       --gold: #fbbf24;
       --gold-bright: #fde047;
       --gold-grad: linear-gradient(135deg, #f59e0b 0%, #fbbf24 50%, #d97706 100%);
       --text: #f8fafc;
-      --muted: #b8b5d1;
+      --muted: #c4c0de;
       --accent: #facc15;
       --temp: #fb923c;
       --ok: #22c55e;
@@ -50,10 +50,9 @@
       min-height: 100vh;
     }
 
-    /* Industrial Touchscreen Bezel Frame */
     .hmi-bezel {
       width: 100%;
-      max-width: 920px;
+      max-width: 960px;
       background: var(--bezel);
       border: 2px solid rgba(251, 191, 36, 0.28);
       border-radius: 16px;
@@ -76,7 +75,7 @@
     /* Top Gradient HMI Bar */
     .hmi-topbar {
       background: var(--header-grad);
-      padding: 8px 12px;
+      padding: 10px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -93,12 +92,12 @@
     }
 
     .hmi-tab-btn {
-      background: rgba(7, 8, 15, 0.55);
+      background: rgba(7, 8, 15, 0.58);
       border: 1px solid rgba(251, 191, 36, 0.25);
       color: #f3e8ff;
       border-radius: 6px;
-      padding: 6px 10px;
-      font-size: 0.78rem;
+      padding: 7px 11px;
+      font-size: 0.8rem;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
@@ -117,23 +116,16 @@
     .hmi-brand {
       display: flex;
       align-items: center;
-      gap: 10px;
-    }
-
-    .hmi-brand-title {
-      font-weight: 800;
-      letter-spacing: 0.6px;
-      font-size: 1rem;
-      color: #ffffff;
-      text-shadow: 0 0 14px rgba(251, 191, 36, 0.35);
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .pond-pill {
-      padding: 3px 9px;
+      padding: 4px 10px;
       border-radius: 4px;
-      font-size: 0.75rem;
+      font-size: 0.78rem;
       font-weight: 700;
-      background: rgba(7, 8, 15, 0.6);
+      background: rgba(7, 8, 15, 0.65);
       color: var(--gold);
       border: 1px solid rgba(251, 191, 36, 0.45);
     }
@@ -141,22 +133,75 @@
     /* Main Workspace + Right Vertical Status Rail */
     .hmi-body {
       display: grid;
-      grid-template-columns: 1fr 64px;
-      min-height: 520px;
+      grid-template-columns: 1fr 72px;
+      min-height: 540px;
     }
 
     .hmi-main {
-      padding: 12px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
       border-right: 1px solid rgba(167, 139, 250, 0.18);
+    }
+
+    /* Value Proposition / System Overview Hero */
+    .system-hero {
+      background: linear-gradient(120deg, rgba(59, 23, 120, 0.45) 0%, rgba(15, 13, 33, 0.92) 70%);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hero-kicker {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--gold-bright);
+      margin-bottom: 3px;
+    }
+
+    .hero-headline {
+      margin: 0 0 4px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+
+    .hero-sub {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .hero-pillars {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pillar-chip {
+      background: rgba(7, 8, 15, 0.65);
+      border: 1px solid rgba(167, 139, 250, 0.3);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #f3e8ff;
     }
 
     .tab-pane {
       display: none;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
 
     .tab-pane.active {
@@ -165,7 +210,7 @@
 
     .hmi-rail {
       background: linear-gradient(180deg, #120b26 0%, #07080e 100%);
-      padding: 8px 6px;
+      padding: 10px 6px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -182,8 +227,8 @@
     }
 
     .rail-slot {
-      width: 48px;
-      height: 44px;
+      width: 54px;
+      height: 46px;
       border-radius: 6px;
       background: #121022;
       border: 1px solid rgba(167, 139, 250, 0.25);
@@ -191,13 +236,14 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: 0.62rem;
+      font-size: 0.64rem;
       font-weight: 700;
       color: var(--muted);
       text-align: center;
       text-decoration: none;
       cursor: pointer;
       padding: 2px;
+      line-height: 1.15;
     }
 
     .rail-slot.ok {
@@ -224,10 +270,10 @@
       border: 1px solid rgba(251, 191, 36, 0.45);
       border-left: 4px solid var(--gold);
       color: #fef3c7;
-      padding: 8px 12px;
+      padding: 9px 12px;
       border-radius: 6px;
-      font-size: 0.8rem;
-      line-height: 1.35;
+      font-size: 0.82rem;
+      line-height: 1.4;
     }
     .maintenance-banner strong {
       color: var(--gold-bright);
@@ -238,36 +284,37 @@
       display: none;
       background: var(--danger);
       color: #fff;
-      padding: 8px 12px;
+      padding: 9px 12px;
       border-radius: 6px;
       font-weight: 800;
-      font-size: 0.85rem;
+      font-size: 0.86rem;
       text-align: center;
       letter-spacing: 0.4px;
     }
 
-    /* Industrial Numeric Tiles */
+    /* Primary & Secondary Tiles */
     .hmi-tile-row-primary {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+      gap: 10px;
     }
 
     .hmi-tile-row-two {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
+      gap: 10px;
     }
 
     .hmi-tile {
       background: var(--tile-bg);
       border: 1px solid var(--tile-border);
       border-top: 3px solid var(--gold);
-      border-radius: 6px;
-      padding: 10px 12px;
+      border-radius: 8px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      gap: 8px;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
     }
 
@@ -275,7 +322,7 @@
     .hmi-tile.status-tile { border-top-color: #a855f7; }
     .hmi-tile.ph-tile { border-top-color: #eab308; }
     .hmi-tile.salinity-tile { border-top-color: #c084fc; }
-    .hmi-tile.soon-tile { opacity: 0.94; }
+    .hmi-tile.soon-tile { opacity: 0.95; }
 
     .hmi-tile.alert {
       border-color: var(--danger);
@@ -287,12 +334,11 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.72rem;
+      font-size: 0.76rem;
       text-transform: uppercase;
       letter-spacing: 0.5px;
-      color: #e9d5ff;
-      font-weight: 700;
-      margin-bottom: 6px;
+      color: #f3e8ff;
+      font-weight: 800;
       gap: 6px;
     }
 
@@ -311,13 +357,11 @@
     }
 
     .soon-badge {
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 4px;
-      font-size: 0.66rem;
+      font-size: 0.68rem;
       font-weight: 700;
-      text-transform: none;
-      letter-spacing: 0;
-      background: rgba(251, 191, 36, 0.12);
+      background: rgba(251, 191, 36, 0.14);
       color: var(--gold-bright);
       border: 1px dashed rgba(251, 191, 36, 0.5);
       white-space: nowrap;
@@ -329,13 +373,12 @@
       justify-content: space-between;
       background: var(--tile-dark);
       border: 1px solid rgba(251, 191, 36, 0.2);
-      border-radius: 4px;
-      padding: 8px 10px;
-      margin-bottom: 6px;
+      border-radius: 6px;
+      padding: 10px 12px;
     }
 
     .value {
-      font-size: 2rem;
+      font-size: 2.1rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       color: #ffffff;
@@ -345,23 +388,31 @@
     .hmi-tile.alert .value { color: #fca5a5; }
 
     .unit {
-      font-size: 0.82rem;
+      font-size: 0.85rem;
       font-weight: 700;
       color: var(--gold);
     }
 
-    .tile-footer {
-      font-size: 0.72rem;
+    .tile-desc {
+      font-size: 0.75rem;
       color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .tile-footer {
+      font-size: 0.74rem;
+      color: #ddd6fe;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      padding-top: 4px;
+      border-top: 1px solid rgba(167, 139, 250, 0.14);
     }
 
     .badge {
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 4px;
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       font-weight: 700;
       background: #2e1065;
       color: #f8fafc;
@@ -370,22 +421,21 @@
     .badge.offline { background: rgba(239, 68, 68, 0.22); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.4); }
     .badge.maint { background: rgba(251, 191, 36, 0.16); color: var(--gold-bright); border: 1px solid rgba(251, 191, 36, 0.45); }
 
-    /* Secondary Row: Weather + Last Telemetry Strip */
     .hmi-tile-row-secondary {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
+      gap: 10px;
     }
 
     .sub-tile {
-      background: rgba(16, 13, 34, 0.85);
-      border: 1px solid rgba(167, 139, 250, 0.2);
-      border-radius: 6px;
-      padding: 8px 10px;
+      background: rgba(16, 13, 34, 0.88);
+      border: 1px solid rgba(167, 139, 250, 0.22);
+      border-radius: 8px;
+      padding: 10px 12px;
     }
 
     .sub-tile .w-title {
-      font-size: 0.68rem;
+      font-size: 0.7rem;
       text-transform: uppercase;
       color: var(--muted);
       font-weight: 700;
@@ -393,14 +443,14 @@
     }
 
     .sub-tile .w-val {
-      font-size: 1.25rem;
+      font-size: 1.28rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       color: #ffffff;
     }
 
     .sub-tile .w-sub {
-      font-size: 0.68rem;
+      font-size: 0.72rem;
       color: var(--gold);
       margin-top: 3px;
       white-space: nowrap;
@@ -408,12 +458,11 @@
       text-overflow: ellipsis;
     }
 
-    /* Pond & Hourly Strip */
     .control-strip {
-      background: rgba(11, 10, 24, 0.85);
+      background: rgba(11, 10, 24, 0.88);
       border: 1px solid rgba(167, 139, 250, 0.22);
-      border-radius: 6px;
-      padding: 8px 10px;
+      border-radius: 8px;
+      padding: 10px 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -424,26 +473,27 @@
     .pond-bar {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       flex: 1;
-      min-width: 220px;
+      min-width: 240px;
     }
 
     .pond-bar label {
-      font-size: 0.74rem;
+      font-size: 0.76rem;
       font-weight: 700;
       color: var(--gold);
       text-transform: uppercase;
+      white-space: nowrap;
     }
 
     .pond-input {
       flex: 1;
-      padding: 5px 8px;
-      border-radius: 4px;
+      padding: 6px 10px;
+      border-radius: 6px;
       border: 1px solid rgba(251, 191, 36, 0.35);
       background: #06070d;
       color: #fff;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       font-weight: 700;
     }
 
@@ -455,40 +505,39 @@
     .weather-hourly {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
-      gap: 6px;
+      gap: 8px;
     }
 
     .hour-pill {
-      background: rgba(16, 13, 34, 0.85);
-      border: 1px solid rgba(167, 139, 250, 0.2);
-      border-radius: 4px;
-      padding: 6px 4px;
-      text-align: center;
-      font-size: 0.72rem;
-    }
-    .hour-pill .h-time { color: var(--muted); margin-bottom: 2px; }
-    .hour-pill .h-temp { font-weight: 700; color: var(--gold); }
-    .hour-pill .h-rain { color: #ddd6fe; font-size: 0.66rem; margin-top: 2px; }
-
-    /* Chart & Log Panels */
-    .hmi-panel {
-      background: rgba(12, 11, 26, 0.88);
+      background: rgba(16, 13, 34, 0.88);
       border: 1px solid rgba(167, 139, 250, 0.22);
       border-radius: 6px;
-      padding: 10px;
+      padding: 8px 6px;
+      text-align: center;
+      font-size: 0.74rem;
+    }
+    .hour-pill .h-time { color: var(--muted); margin-bottom: 3px; }
+    .hour-pill .h-temp { font-weight: 700; color: var(--gold); }
+    .hour-pill .h-rain { color: #ddd6fe; font-size: 0.68rem; margin-top: 2px; }
+
+    .hmi-panel {
+      background: rgba(12, 11, 26, 0.9);
+      border: 1px solid rgba(167, 139, 250, 0.22);
+      border-radius: 8px;
+      padding: 12px;
     }
 
     .chart-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       margin-bottom: 8px;
       flex-wrap: wrap;
     }
 
     .panel-title {
-      font-size: 0.76rem;
+      font-size: 0.78rem;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.5px;
@@ -497,15 +546,15 @@
 
     .chart-controls, .tf-bar {
       display: flex;
-      gap: 4px;
+      gap: 5px;
       flex-wrap: wrap;
     }
 
     .mini-btn, .tf-btn {
-      padding: 4px 8px;
-      font-size: 0.72rem;
+      padding: 5px 9px;
+      font-size: 0.74rem;
       font-weight: 700;
-      border-radius: 4px;
+      border-radius: 6px;
       border: 1px solid rgba(167, 139, 250, 0.3);
       background: #1b1633;
       color: #f3e8ff;
@@ -521,39 +570,38 @@
 
     .chart-wrap {
       position: relative;
-      height: 230px;
+      height: 240px;
       width: 100%;
       background: #06070c;
       border: 1px solid rgba(251, 191, 36, 0.18);
-      border-radius: 4px;
+      border-radius: 6px;
       padding: 6px;
     }
 
     .chart-status {
-      font-size: 0.72rem;
+      font-size: 0.75rem;
       color: var(--muted);
       margin-top: 6px;
     }
 
     .log-list {
       margin: 6px 0 0;
-      padding-left: 16px;
-      font-size: 0.78rem;
+      padding-left: 18px;
+      font-size: 0.8rem;
       color: var(--muted);
-      line-height: 1.48;
+      line-height: 1.5;
     }
     .log-list li { margin-bottom: 5px; }
     .log-list strong { color: var(--gold-bright); }
 
-    /* Bottom Bezel Status Bar */
     .hmi-bottombar {
       background: #06070d;
       border-top: 1px solid rgba(251, 191, 36, 0.22);
-      padding: 6px 12px;
+      padding: 7px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.72rem;
+      font-size: 0.74rem;
       color: var(--muted);
       flex-wrap: wrap;
       gap: 6px;
@@ -561,24 +609,25 @@
 
     #installBtn { display: none; }
 
-    @media (max-width: 720px) {
+    @media (max-width: 760px) {
       .hmi-body { grid-template-columns: 1fr; }
       .hmi-rail {
         flex-direction: row;
         border-top: 1px solid rgba(167, 139, 250, 0.2);
         padding: 8px;
       }
-      .rail-group { flex-direction: row; justify-content: center; }
+      .rail-group { flex-direction: row; justify-content: center; flex-wrap: wrap; }
       .hmi-tile-row-primary,
       .hmi-tile-row-two { grid-template-columns: 1fr; }
       .hmi-tile-row-secondary { grid-template-columns: repeat(2, 1fr); }
+      .weather-hourly { grid-template-columns: repeat(3, 1fr); }
     }
   </style>
 </head>
 <body>
   <div class="hmi-bezel">
     <div class="hmi-screen">
-      <!-- Top Gradient Navigation Header (Real HMI Tabs) -->
+      <!-- Top Gradient Navigation Header -->
       <div class="hmi-topbar">
         <div class="hmi-nav-icons" role="tablist">
           <button type="button" class="hmi-tab-btn active" data-tab="tabTelemetry">📊 DO &amp; Temp</button>
@@ -588,13 +637,26 @@
         </div>
         <div class="hmi-brand">
           <span id="pondBadge" class="pond-pill">Pond: DEV - ATB</span>
-          <span class="hmi-brand-title">DO-5510 HMI</span>
         </div>
       </div>
 
       <!-- Main Screen + Right Vertical Status Rail -->
       <div class="hmi-body">
         <div class="hmi-main">
+          <!-- Clear System Purpose / Value Proposition Banner -->
+          <section class="system-hero" aria-label="System Purpose">
+            <div>
+              <div class="hero-kicker">Aquaculture Water Quality &amp; Telemetry System</div>
+              <h1 class="hero-headline">Real-Time DO Monitoring, Low-Oxygen Alerts &amp; Automated 15-Min Sheet Logging</h1>
+              <p class="hero-sub">Dinisenyo para bantayan ang dissolved oxygen at water temperature ng pond, mag-alerto agad kapag &lt; 0.50 mg/L, at mag-log ng datos sa Google Sheets kasama ang site weather forecast.</p>
+            </div>
+            <div class="hero-pillars">
+              <span class="pillar-chip">⚡ Live DO &amp; Temp</span>
+              <span class="pillar-chip">🚨 &lt; 0.50 mg/L Alert</span>
+              <span class="pillar-chip">☁️ 15-Min Sheet Log</span>
+            </div>
+          </section>
+
           <div id="maintenanceBanner" class="maintenance-banner" role="status">
             <strong>System Maintenance — MAX3232 (HW-044) Fault:</strong>
             <span id="maintenanceText">Naka-pause muna ang live serial telemetry ng Lutron DO-5510 dahil sira ang MAX3232 (HW-044) module. Hinihintay na ang pamalit.</span>
@@ -616,8 +678,9 @@
                   <span id="doVal" class="value">--</span>
                   <span id="doUnit" class="unit">mg/L</span>
                 </div>
+                <div class="tile-desc">Kritikal na oxygen level para sa kaligtasan ng isda/crabs.</div>
                 <div class="tile-footer">
-                  <span>Threshold: &lt; 0.50</span>
+                  <span>Alert: &lt; 0.50 mg/L</span>
                   <span>CH-01</span>
                 </div>
               </div>
@@ -631,23 +694,25 @@
                   <span id="tempVal" class="value">--</span>
                   <span id="tempUnit" class="unit">°C</span>
                 </div>
+                <div class="tile-desc">Sumusukat sa init ng tubig na nakakaapekto sa DO solubility.</div>
                 <div class="tile-footer">
-                  <span>Probe: PT100/DO</span>
+                  <span>Lutron DO-5510</span>
                   <span>CH-02</span>
                 </div>
               </div>
 
               <div class="hmi-tile status-tile">
                 <div class="tile-header">
-                  <span>Controller State</span>
+                  <span>Telemetry &amp; Logging</span>
                   <span class="tile-led warn"></span>
                 </div>
                 <div class="tile-readout">
-                  <span id="freshVal" class="value" style="font-size: 1.35rem;">Maintenance</span>
-                  <span class="unit">RS232</span>
+                  <span id="freshVal" class="value" style="font-size: 1.3rem;">Maintenance</span>
+                  <span class="unit">MQTT/Sheet</span>
                 </div>
+                <div class="tile-desc">Nagpapadala ng live reading at nagla-log sa Google Sheets.</div>
                 <div class="tile-footer">
-                  <span>Link: <span id="connBadge" class="badge maint">Under Maintenance</span></span>
+                  <span>Status: <span id="connBadge" class="badge maint">Under Maintenance</span></span>
                 </div>
               </div>
             </div>
@@ -658,7 +723,7 @@
                 <input id="pondInput" class="pond-input" type="text" maxlength="40" value="DEV - ATB" placeholder="Enter pond name (e.g. DEV - ATB)" />
                 <button id="savePondBtn" type="button" class="mini-btn">Save Pond</button>
               </div>
-              <div style="display:flex; gap:6px; align-items:center;">
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                 <button id="installBtn" type="button" class="mini-btn active-toggle">Install App</button>
                 <button id="refreshWeatherBtn" type="button" class="mini-btn">Refresh Weather</button>
               </div>
@@ -673,17 +738,17 @@
               <div class="sub-tile">
                 <div class="w-title">Rain Chance</div>
                 <div id="wRainProb" class="w-val">-- %</div>
-                <div class="w-sub">Site Forecast</div>
+                <div class="w-sub">Site Weather Context</div>
               </div>
               <div class="sub-tile">
                 <div class="w-title">Wind Speed</div>
                 <div id="wWind" class="w-val">-- km/h</div>
-                <div class="w-sub">Surface Aeration</div>
+                <div class="w-sub">Pond Surface Mix</div>
               </div>
               <div class="sub-tile">
                 <div class="w-title">Last Reading</div>
                 <div id="tsVal" class="w-val" style="font-size: 0.95rem; padding-top:4px;">--</div>
-                <div class="w-sub">15-Min Auto Log</div>
+                <div class="w-sub">15-Min Sheet Log</div>
               </div>
             </div>
           </div>
@@ -700,8 +765,9 @@
                   <span id="phVal" class="value">--</span>
                   <span id="phUnit" class="unit">pH</span>
                 </div>
+                <div class="tile-desc">Susukat sa kaasiman o pagka-alkaline ng tubig sa pond.</div>
                 <div class="tile-footer">
-                  <span>Target Range: 7.5 – 8.5 pH</span>
+                  <span>Planned: 7.5 – 8.5 pH</span>
                   <span>CH-03</span>
                 </div>
               </div>
@@ -715,8 +781,9 @@
                   <span id="salinityVal" class="value">--</span>
                   <span id="salinityUnit" class="unit">ppt</span>
                 </div>
+                <div class="tile-desc">Susukat sa alat ng tubig para sa hatchery at brackish ponds.</div>
                 <div class="tile-footer">
-                  <span>Target Range: 15 – 25 ppt</span>
+                  <span>Planned: 15 – 25 ppt</span>
                   <span>CH-04</span>
                 </div>
               </div>
@@ -724,12 +791,12 @@
 
             <div class="hmi-panel">
               <div class="chart-header" style="margin-bottom:4px;">
-                <span class="panel-title">Expansion Module Roadmap (ESP32 Telemetry)</span>
-                <span class="soon-badge">Planned Upgrade</span>
+                <span class="panel-title">Expansion Module Roadmap</span>
+                <span class="soon-badge">Soon to be develop</span>
               </div>
               <ul class="log-list">
-                <li><strong>CH-03 (pH Sensor Interface):</strong> Naka-reserba para sa pH probe module at temperature compensation gamit ang DO-5510 water temperature reading.</li>
-                <li><strong>CH-04 (Salinity / EC Probe):</strong> Naka-reserba para sa salinity monitoring sa hatchery/pond tanks at isasama sa 15-minute Google Sheets log.</li>
+                <li><strong>CH-03 (pH Sensor):</strong> Idadagdag para sa tuloy-tuloy na pH monitoring na may temperature compensation.</li>
+                <li><strong>CH-04 (Salinity Sensor):</strong> Idadagdag para sa salinity tracking at sabay na i-lo-log sa Google Sheets.</li>
               </ul>
             </div>
           </div>
@@ -738,7 +805,7 @@
           <div id="tabTrend" class="tab-pane">
             <div class="hmi-panel">
               <div class="chart-header">
-                <span class="panel-title">Trend (History + Live MQTT)</span>
+                <span class="panel-title">Historical &amp; Live Trend (DO vs. 0.50 mg/L &amp; Temp)</span>
                 <div class="chart-controls">
                   <button id="filterPondBtn" type="button" class="mini-btn active-toggle">Pond Only</button>
                   <button id="reloadHistoryBtn" type="button" class="mini-btn">Sync Sheet</button>
@@ -794,23 +861,23 @@
         </div>
 
         <!-- Right Vertical Status & Quick-Action Rail -->
-        <aside class="hmi-rail" aria-label="HMI Side Controls">
+        <aside class="hmi-rail" aria-label="Hardware Status Rail">
           <div class="rail-group">
-            <div class="rail-slot ok" title="ESP32 Wi-Fi Telemetry">ESP32<br/>3.3V</div>
-            <div class="rail-slot maint" title="MAX3232 HW-044 Status">MAX<br/>FAULT</div>
-            <div class="rail-slot ok" title="9V Power Supply Verified">PWR<br/>9.33V</div>
+            <button type="button" id="railEspBtn" class="rail-slot ok" title="ESP32 3.3V Controller">ESP32<br/>3.3V</button>
+            <button type="button" id="railMaxBtn" class="rail-slot maint" title="MAX3232 HW-044 Module Status">MAX<br/>FAULT</button>
+            <button type="button" id="railPwrBtn" class="rail-slot ok" title="9V DC Power Supply (9.33V)">PWR<br/>9.33V</button>
             <a class="rail-slot" href="https://docs.google.com/spreadsheets/d/1k1Jd1wkjCyrihGUPXJHSIQZ5RcPOvEfpF4NF_dbYiY4/edit" target="_blank" rel="noopener" title="Open 15-Min Sheet Log">SHEET<br/>LOG</a>
           </div>
           <div class="rail-group">
-            <div class="rail-slot stop" title="Serial Acquisition Paused">PAUSE<br/>MODE</div>
+            <button type="button" id="railPauseBtn" class="rail-slot stop" title="Serial Acquisition Paused">PAUSE<br/>MODE</button>
           </div>
         </aside>
       </div>
 
-      <!-- Bottom Bezel Footer -->
+      <!-- Bottom Status Bar -->
       <div class="hmi-bottombar">
-        <span>◀ DO-5510 Field Unit • Multi-Parameter HMI</span>
-        <span>Alsons Aquaculture Corp. • Alabel Site ▶</span>
+        <span>Automated Water Quality Monitoring &amp; 15-Min Data Logging</span>
+        <span>Alabel Site • Pond Telemetry</span>
       </div>
     </div>
   </div>
@@ -908,18 +975,33 @@
     const weatherMeta = document.getElementById("weatherMeta");
     const refreshWeatherBtn = document.getElementById("refreshWeatherBtn");
 
-    /* Top HMI Tab Switcher */
-    document.querySelectorAll(".hmi-tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".hmi-tab-btn").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
-        btn.classList.add("active");
-        const target = document.getElementById(btn.dataset.tab);
-        if (target) target.classList.add("active");
-        if (btn.dataset.tab === "tabTrend" && typeof telemetryChart !== "undefined") {
-          telemetryChart.resize();
-        }
+    function activateTab(tabId) {
+      document.querySelectorAll(".hmi-tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tabId);
       });
+      document.querySelectorAll(".tab-pane").forEach((p) => {
+        p.classList.toggle("active", p.id === tabId);
+      });
+      if (tabId === "tabTrend" && typeof telemetryChart !== "undefined") {
+        telemetryChart.resize();
+      }
+    }
+
+    document.querySelectorAll(".hmi-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => activateTab(btn.dataset.tab));
+    });
+
+    document.getElementById("railEspBtn")?.addEventListener("click", () => {
+      maintenanceText.textContent = "ESP32 38-pin controller: active ang 3.3V logic rail at Wi-Fi/MQTT telemetry bridge.";
+    });
+    document.getElementById("railMaxBtn")?.addEventListener("click", () => {
+      maintenanceText.textContent = "MAX3232 (HW-044) serial converter: may fault kaya naka-pause muna ang serial data mula sa Lutron DO-5510.";
+    });
+    document.getElementById("railPwrBtn")?.addEventListener("click", () => {
+      maintenanceText.textContent = "9V DC power supply: na-verify sa 9.33V para sa field enclosure power rail.";
+    });
+    document.getElementById("railPauseBtn")?.addEventListener("click", () => {
+      activateTab("tabWeatherLog");
     });
 
     const ctx = document.getElementById("telemetryChart").getContext("2d");
