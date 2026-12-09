@@ -1,631 +1,228 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0284c7" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>DEV - ATB • DO-5510 Live Telemetry</title>
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --temp: #fbbf24;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
-    }
-    *, *::before, *::after {
-      box-sizing: border-box;
-      font-family: system-ui, -apple-system, sans-serif;
-    }
-    body {
-      margin: 0;
-      padding: 16px;
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      justify-content: center;
-    }
-    .container { width: 100%; max-width: 560px; }
-    .maintenance-banner {
-      background: rgba(245, 158, 11, 0.16);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      border-left: 5px solid var(--warn);
-      color: #fde68a;
-      padding: 12px 14px;
-      border-radius: 12px;
-      margin-bottom: 14px;
-      font-size: 0.88rem;
-      line-height: 1.4;
-    }
-    .maintenance-banner strong {
-      display: block;
-      color: #fbbf24;
-      font-size: 0.94rem;
-      margin-bottom: 3px;
-    }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .title-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    h1 { font-size: 1.2rem; margin: 0; }
-    .pond-pill {
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      background: rgba(56, 189, 248, 0.16);
-      color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-    .badge {
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      background: #334155;
-    }
-    .badge.online { background: rgba(34, 197, 94, 0.2); color: var(--ok); }
-    .badge.offline { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
-    .badge.maint { background: rgba(245, 158, 11, 0.2); color: var(--warn); }
-    .pond-bar {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-      margin-top: 10px;
-    }
-    .pond-bar label {
-      font-size: 0.82rem;
-      color: var(--muted);
-      font-weight: 600;
-    }
-    .pond-input {
-      flex: 1;
-      min-width: 140px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: var(--text);
-      font-size: 0.88rem;
-      font-weight: 600;
-    }
-    .pond-input:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-    .card {
-      background: var(--card);
-      border-radius: 14px;
-      padding: 16px;
-      border: 1px solid #334155;
-      margin-bottom: 12px;
-    }
-    .card.alert {
-      border-color: var(--danger);
-      background: rgba(239, 68, 68, 0.15);
-    }
-    .label { font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
-    .value { font-size: 2.2rem; font-weight: 700; color: var(--accent); }
-    .card.alert .value { color: #fca5a5; }
-    .unit { font-size: 1rem; color: var(--muted); margin-left: 4px; }
-    .meta {
-      font-size: 0.85rem;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .actions {
-      display: flex;
-      gap: 10px;
-      margin-top: 14px;
-    }
-    button, a.btn {
-      flex: 1;
-      text-align: center;
-      padding: 12px;
-      border-radius: 10px;
-      border: none;
-      font-weight: 600;
-      font-size: 0.9rem;
-      cursor: pointer;
-      text-decoration: none;
-      background: #0284c7;
-      color: #fff;
-    }
-    button.secondary, a.btn.secondary { background: #334155; color: var(--text); }
-    #installBtn { display: none; }
-    .alert-banner {
-      display: none;
-      background: var(--danger);
-      color: #fff;
-      padding: 12px;
-      border-radius: 10px;
-      font-weight: 700;
-      margin-bottom: 12px;
-      text-align: center;
-    }
-    .weather-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
-    }
-    .weather-metrics {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .weather-box {
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 10px;
-    }
-    .weather-box .w-title {
-      font-size: 0.72rem;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .weather-box .w-val {
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: var(--text);
-    }
-    .weather-hourly {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 6px;
-    }
-    .hour-pill {
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 6px 4px;
-      text-align: center;
-      font-size: 0.72rem;
-    }
-    .hour-pill .h-time { color: var(--muted); margin-bottom: 3px; }
-    .hour-pill .h-temp { font-weight: 700; color: var(--accent); }
-    .hour-pill .h-rain { color: #93c5fd; font-size: 0.68rem; margin-top: 2px; }
-    .chart-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
-    }
-    .chart-controls {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .mini-btn {
-      flex: none;
-      padding: 6px 10px;
-      font-size: 0.78rem;
-      border-radius: 8px;
-      background: #334155;
-      color: var(--text);
-    }
-    .mini-btn.active-toggle {
-      background: #0284c7;
-      color: #fff;
-    }
-    .tf-bar {
-      display: flex;
-      gap: 5px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
-    }
-    .tf-btn {
-      flex: none;
-      padding: 5px 8px;
-      font-size: 0.74rem;
-      border-radius: 7px;
-      background: #0f172a;
-      color: var(--muted);
-      border: 1px solid #334155;
-      font-weight: 600;
-    }
-    .tf-btn.active {
-      background: #0284c7;
-      color: #fff;
-      border-color: #38bdf8;
-    }
-    .chart-wrap {
-      position: relative;
-      height: 230px;
-      width: 100%;
-    }
-    .chart-status {
-      font-size: 0.75rem;
-      color: var(--muted);
-      margin-top: 8px;
-    }
-    .log-list {
-      margin: 0;
-      padding-left: 18px;
-      font-size: 0.84rem;
-      color: var(--muted);
-      line-height: 1.55;
-    }
-    .log-list li {
-      margin-bottom: 6px;
-    }
-    .log-list strong {
-      color: var(--text);
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
+<!-- Top Purple Navigation Header (Real HMI Tabs) -->
+<div class="hmi-topbar">
+  <div class="hmi-nav-icons" role="tablist">
+    <button type="button" class="hmi-tab-btn active" data-tab="tabTelemetry">📊 DO &amp; Temp</button>
+    <button type="button" class="hmi-tab-btn" data-tab="tabWaterQuality">🧪 pH &amp; Salinity</button>
+    <button type="button" class="hmi-tab-btn" data-tab="tabTrend">📈 Trend Chart</button>
+    <button type="button" class="hmi-tab-btn" data-tab="tabWeatherLog">🌦️ Weather &amp; Log</button>
+  </div>
+  <div class="hmi-brand">
+    <span id="pondBadge" class="pond-pill">Pond: DEV - ATB</span>
+    <span class="hmi-brand-title">DO-5510 HMI</span>
+  </div>
+</div>
+
+<div class="hmi-body">
+  <div class="hmi-main">
+    <!-- Laging kita sa itaas ang Maintenance & Alert banners -->
     <div id="maintenanceBanner" class="maintenance-banner" role="status">
-      <strong>System Maintenance — MAX3232 (HW-044) Fault</strong>
+      <strong>System Maintenance — MAX3232 (HW-044) Fault:</strong>
       <span id="maintenanceText">Naka-pause muna ang live serial telemetry ng Lutron DO-5510 dahil sira ang MAX3232 (HW-044) module. Hinihintay na ang pamalit.</span>
     </div>
-
-    <header>
-      <div class="title-group">
-        <h1>DO-5510 Field Unit</h1>
-        <span id="pondBadge" class="pond-pill">Pond: DEV - ATB</span>
-      </div>
-      <span id="connBadge" class="badge maint">Under Maintenance</span>
-    </header>
 
     <div id="alertBanner" class="alert-banner">
       [DEV - ATB] LOW DISSOLVED OXYGEN ALERT (&lt; 0.50 mg/L)
     </div>
 
-    <div class="grid">
-      <div id="doCard" class="card">
-        <div class="label">Dissolved Oxygen</div>
-        <div><span id="doVal" class="value">--</span><span id="doUnit" class="unit">mg/L</span></div>
-      </div>
-      <div class="card">
-        <div class="label">Water Temperature</div>
-        <div><span id="tempVal" class="value">--</span><span id="tempUnit" class="unit">°C</span></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="meta">
-        <span>Last Reading: <strong id="tsVal">--</strong></span>
-        <span>Sensor: <strong id="freshVal">Maintenance</strong></span>
-      </div>
-      <div class="pond-bar">
-        <label for="pondInput">Active Pond:</label>
-        <input id="pondInput" class="pond-input" type="text" maxlength="40" value="DEV - ATB" placeholder="Enter pond name (e.g. DEV - ATB)" />
-        <button id="savePondBtn" type="button" class="mini-btn">Save Pond</button>
-      </div>
-      <div class="actions">
-        <button id="installBtn">Install App</button>
-        <a class="btn secondary" href="https://docs.google.com/spreadsheets/d/1k1Jd1wkjCyrihGUPXJHSIQZ5RcPOvEfpF4NF_dbYiY4/edit" target="_blank" rel="noopener">Open 15-Min Sheet Log</a>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="weather-header">
-        <div>
-          <div class="label" style="margin: 0;">Site Weather Forecast (Alabel)</div>
-          <div id="weatherCond" style="font-size: 0.78rem; color: var(--accent); margin-top: 2px;">Loading forecast...</div>
+    <!-- TAB 1: Live DO & Temp Telemetry -->
+    <div id="tabTelemetry" class="tab-pane active">
+      <div id="secSensors" class="hmi-tile-row-primary">
+        <div id="doCard" class="hmi-tile">
+          <div class="tile-header">
+            <span>Dissolved Oxygen</span>
+            <span class="tile-led"></span>
+          </div>
+          <div class="tile-readout">
+            <span id="doVal" class="value">--</span>
+            <span id="doUnit" class="unit">mg/L</span>
+          </div>
+          <div class="tile-footer">
+            <span>Threshold: &lt; 0.50</span>
+            <span>CH-01</span>
+          </div>
         </div>
-        <button id="refreshWeatherBtn" type="button" class="mini-btn">Refresh Weather</button>
+
+        <div class="hmi-tile temp-tile">
+          <div class="tile-header">
+            <span>Water Temperature</span>
+            <span class="tile-led"></span>
+          </div>
+          <div class="tile-readout">
+            <span id="tempVal" class="value">--</span>
+            <span id="tempUnit" class="unit">°C</span>
+          </div>
+          <div class="tile-footer">
+            <span>Probe: PT100/DO</span>
+            <span>CH-02</span>
+          </div>
+        </div>
+
+        <div class="hmi-tile status-tile">
+          <div class="tile-header">
+            <span>Controller State</span>
+            <span class="tile-led warn"></span>
+          </div>
+          <div class="tile-readout">
+            <span id="freshVal" class="value" style="font-size: 1.35rem;">Maintenance</span>
+            <span class="unit">RS232</span>
+          </div>
+          <div class="tile-footer">
+            <span>Link: <span id="connBadge" class="badge maint">Under Maintenance</span></span>
+          </div>
+        </div>
       </div>
-      <div class="weather-metrics">
-        <div class="weather-box">
-          <div class="w-title">Air Temp</div>
+
+      <div class="control-strip">
+        <div class="pond-bar">
+          <label for="pondInput">Active Pond:</label>
+          <input id="pondInput" class="pond-input" type="text" maxlength="40" value="DEV - ATB" placeholder="Enter pond name" />
+          <button id="savePondBtn" type="button" class="mini-btn">Save</button>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button id="installBtn" type="button" class="mini-btn active-toggle">Install App</button>
+          <button id="refreshWeatherBtn" type="button" class="mini-btn">Sync Weather</button>
+        </div>
+      </div>
+
+      <div class="hmi-tile-row-secondary">
+        <div class="sub-tile">
+          <div class="w-title">Air Temp (Alabel)</div>
           <div id="wAirTemp" class="w-val">-- °C</div>
+          <div id="weatherCond" class="w-sub">Loading...</div>
         </div>
-        <div class="weather-box">
+        <div class="sub-tile">
           <div class="w-title">Rain Chance</div>
           <div id="wRainProb" class="w-val">-- %</div>
+          <div class="w-sub">Site Forecast</div>
         </div>
-        <div class="weather-box">
+        <div class="sub-tile">
           <div class="w-title">Wind Speed</div>
           <div id="wWind" class="w-val">-- km/h</div>
+          <div class="w-sub">Surface Aeration</div>
+        </div>
+        <div class="sub-tile">
+          <div class="w-title">Last Telemetry</div>
+          <div id="tsVal" class="w-val" style="font-size: 0.95rem; padding-top:4px;">--</div>
+          <div class="w-sub">15-Min Auto Log</div>
         </div>
       </div>
-      <div id="weatherHourly" class="weather-hourly"></div>
-      <div id="weatherMeta" class="chart-status">Auto-logged to Google Sheet every 15 mins via Apps Script</div>
     </div>
 
-    <div class="card">
-      <div class="chart-header">
-        <div class="label" style="margin: 0;">Trend (History + Live MQTT)</div>
-        <div class="chart-controls">
-          <button id="filterPondBtn" type="button" class="mini-btn active-toggle">Pond Only</button>
-          <button id="reloadHistoryBtn" type="button" class="mini-btn">Sync Sheet</button>
-          <button id="toggleSeriesBtn" type="button" class="mini-btn">DO Only</button>
-          <button id="clearChartBtn" type="button" class="mini-btn">Clear</button>
+    <!-- TAB 2: pH & Salinity (Soon to be develop) -->
+    <div id="tabWaterQuality" class="tab-pane">
+      <div class="hmi-tile-row-two">
+        <div id="phCard" class="hmi-tile ph-tile soon-tile">
+          <div class="tile-header">
+            <span>pH Level</span>
+            <span class="soon-badge">Soon to be develop</span>
+          </div>
+          <div class="tile-readout">
+            <span id="phVal" class="value">--</span>
+            <span id="phUnit" class="unit">pH</span>
+          </div>
+          <div class="tile-footer">
+            <span>Target Range: 7.5 – 8.5 pH</span>
+            <span>CH-03</span>
+          </div>
+        </div>
+
+        <div id="salinityCard" class="hmi-tile salinity-tile soon-tile">
+          <div class="tile-header">
+            <span>Salinity</span>
+            <span class="soon-badge">Soon to be develop</span>
+          </div>
+          <div class="tile-readout">
+            <span id="salinityVal" class="value">--</span>
+            <span id="salinityUnit" class="unit">ppt</span>
+          </div>
+          <div class="tile-footer">
+            <span>Target Range: 15 – 25 ppt</span>
+            <span>CH-04</span>
+          </div>
         </div>
       </div>
 
-      <div id="tfBar" class="tf-bar" aria-label="Timeframe selector">
-        <button type="button" class="tf-btn" data-tf="1m" data-ms="60000">1m</button>
-        <button type="button" class="tf-btn active" data-tf="5m" data-ms="300000">5m</button>
-        <button type="button" class="tf-btn" data-tf="10m" data-ms="600000">10m</button>
-        <button type="button" class="tf-btn" data-tf="15m" data-ms="900000">15m</button>
-        <button type="button" class="tf-btn" data-tf="30m" data-ms="1800000">30m</button>
-        <button type="button" class="tf-btn" data-tf="1h" data-ms="3600000">1hr</button>
-        <button type="button" class="tf-btn" data-tf="4h" data-ms="14400000">4hrs</button>
-        <button type="button" class="tf-btn" data-tf="1d" data-ms="86400000">1day</button>
-        <button type="button" class="tf-btn" data-tf="1w" data-ms="604800000">1week</button>
-        <button type="button" class="tf-btn" data-tf="1mo" data-ms="2592000000">1month</button>
-        <button type="button" class="tf-btn" data-tf="1y" data-ms="31536000000">1year</button>
+      <div class="hmi-panel">
+        <div class="chart-header" style="margin-bottom:4px;">
+          <span class="panel-title">Expansion Module Roadmap (ESP32 Telemetry)</span>
+          <span class="soon-badge">Planned Upgrade</span>
+        </div>
+        <ul class="log-list">
+          <li><strong>CH-03 (pH Sensor Interface):</strong> Naka-reserba para sa analog/UART pH probe module at automatic temperature compensation gamit ang DO-5510 temp reading.</li>
+          <li><strong>CH-04 (Salinity / EC Probe):</strong> Naka-reserba para sa salinity monitoring sa hatchery/pond tanks at isasama sa 15-minute Google Sheets log.</li>
+        </ul>
       </div>
-
-      <div class="chart-wrap">
-        <canvas id="telemetryChart"></canvas>
-      </div>
-      <div id="chartStatus" class="chart-status">Loading saved &amp; historical points...</div>
     </div>
 
-    <div class="card">
-      <div class="chart-header">
-        <div class="label" style="margin: 0;">2-Week Build &amp; Maintenance Log (Up to Dec 5, 2026)</div>
-        <span class="badge maint">MAX3232 Fault</span>
+    <!-- TAB 3: Graphical Trend Chart -->
+    <div id="tabTrend" class="tab-pane">
+      <div class="hmi-panel">
+        <div class="chart-header">
+          <span class="panel-title">Graphical Data Log (History + Live MQTT)</span>
+          <div class="chart-controls">
+            <button id="filterPondBtn" type="button" class="mini-btn active-toggle">Pond Only</button>
+            <button id="reloadHistoryBtn" type="button" class="mini-btn">Sync Sheet</button>
+            <button id="toggleSeriesBtn" type="button" class="mini-btn">DO Only</button>
+            <button id="clearChartBtn" type="button" class="mini-btn">Clear</button>
+          </div>
+        </div>
+
+        <div id="tfBar" class="tf-bar" aria-label="Timeframe selector" style="margin-bottom:8px;">
+          <button type="button" class="tf-btn" data-tf="1m" data-ms="60000">1m</button>
+          <button type="button" class="tf-btn active" data-tf="5m" data-ms="300000">5m</button>
+          <button type="button" class="tf-btn" data-tf="10m" data-ms="600000">10m</button>
+          <button type="button" class="tf-btn" data-tf="15m" data-ms="900000">15m</button>
+          <button type="button" class="tf-btn" data-tf="30m" data-ms="1800000">30m</button>
+          <button type="button" class="tf-btn" data-tf="1h" data-ms="3600000">1hr</button>
+          <button type="button" class="tf-btn" data-tf="4h" data-ms="14400000">4hrs</button>
+          <button type="button" class="tf-btn" data-tf="1d" data-ms="86400000">1day</button>
+          <button type="button" class="tf-btn" data-tf="1w" data-ms="604800000">1week</button>
+          <button type="button" class="tf-btn" data-tf="1mo" data-ms="2592000000">1month</button>
+          <button type="button" class="tf-btn" data-tf="1y" data-ms="31536000000">1year</button>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="telemetryChart"></canvas>
+        </div>
+        <div id="chartStatus" class="chart-status">Loading saved &amp; historical points...</div>
+        <div id="weatherMeta" class="chart-status" style="margin-top:2px;">Auto-logged to Google Sheet every 15 mins via Apps Script</div>
       </div>
-      <ul class="log-list">
-        <li><strong>Real-Time DO &amp; Temp + Google Sheets:</strong> Napagana ang real-time reading ng DO at temperature at naisave sa Google Sheets at telemetry logs.</li>
-        <li><strong>Installable App &amp; Remote Access:</strong> Puwedeng i-install sa PC at cellphone at mabuksan online kahit may connection block issues.</li>
-        <li><strong>Weather Forecast &amp; Low DO Alert:</strong> May weather forecast sa dashboard at email alert kapag bumaba ang DO sa mas mababa sa 0.50 mg/L.</li>
-        <li><strong>Hardware &amp; MAX3232 Fault:</strong> Na-verify ang 9V DC adapter (9.33V) at plywood enclosure layout; sira ang HW-044 (MAX3232) module kaya naka-maintenance muna habang hinihintay ang pamalit.</li>
-      </ul>
+    </div>
+
+    <!-- TAB 4: Weather Hourly & Hardware Build Log -->
+    <div id="tabWeatherLog" class="tab-pane">
+      <div class="hmi-panel">
+        <div class="chart-header">
+          <span class="panel-title">Hourly Site Forecast (Alabel)</span>
+        </div>
+        <div id="weatherHourly" class="weather-hourly"></div>
+      </div>
+
+      <div class="hmi-panel">
+        <div class="chart-header" style="margin-bottom:4px;">
+          <span class="panel-title">System Log &amp; Hardware Notes</span>
+          <span class="badge maint">MAX3232 Fault</span>
+        </div>
+        <ul class="log-list">
+          <li><strong>Real-Time DO &amp; Temp + Google Sheets:</strong> Napagana ang real-time reading ng DO at temperature at naisave sa Google Sheets at telemetry logs.</li>
+          <li><strong>Installable App &amp; Remote Access:</strong> Puwedeng i-install sa PC at cellphone at mabuksan online kahit may connection block issues.</li>
+          <li><strong>Weather Forecast &amp; Low DO Alert:</strong> May weather forecast sa dashboard at email alert kapag bumaba ang DO sa mas mababa sa 0.50 mg/L.</li>
+          <li><strong>Hardware &amp; MAX3232 Fault:</strong> Na-verify ang 9V DC adapter (9.33V) at plywood enclosure layout; sira ang HW-044 (MAX3232) module kaya naka-maintenance muna habang hinihintay ang pamalit.</li>
+        </ul>
+      </div>
     </div>
   </div>
 
-  <script>
-    const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
-    const TOPIC = "aquaculture/do5510/telemetry";
-    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwOrKxF9nGEScan8JQkoAO-rBzu1eRop3ophcA7FvTqZayR4CcIHHKRZ-7_lOsn6gRX/exec";
-    const SITE_LAT = 6.1011;
-    const SITE_LON = 125.2875;
-    const DEFAULT_POND_NAME = "DEV - ATB";
-    const POND_STORAGE_KEY = "do5510_active_pond_v1";
-    const DO_ALERT_THRESHOLD = 0.50;
-    const ALERT_COOLDOWN_MS = 60000;
-    const MAX_STORED_POINTS = 5000;
-    const ONE_YEAR_MS = 31536000000;
-    const STORAGE_KEY = "do5510_points_v2";
-  </script>
-
-  <script src="./maintenance.js"></script>
-  <script src="./pond.js"></script>
-  <script src="./weather.js"></script>
-  <script src="./chart-history.js"></script>
-  <script src="./alerts-mqtt.js"></script>
-
-  <script>
-    if ("serviceWorker" in navigator) {
-      let refreshing = false;
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (refreshing) return;
-        refreshing = true;
-        window.location.reload();
-      });
-      window.addEventListener("load", () => {
-        navigator.serviceWorker
-          .register("./sw.js", { updateViaCache: "none" })
-          .then((reg) => {
-            reg.update();
-            setInterval(() => reg.update(), 60000);
-          })
-          .catch(console.error);
-      });
-    }
-
-    let deferredPrompt;
-    const installBtn = document.getElementById("installBtn");
-    window.addEventListener("beforeinstallprompt", (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      installBtn.style.display = "inline-block";
-    });
-    installBtn.addEventListener("click", async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      installBtn.style.display = "none";
-    });
-
-    let activePond = DEFAULT_POND_NAME;
-    let filterByActivePond = true;
-    let lastAlertAt = 0;
-    let showTempSeries = true;
-    let selectedTf = "5m";
-    let selectedWindowMs = 300000;
-    let pointsBuffer = [];
-    let visiblePoints = [];
-    let lastStatusExtra = "";
-    let latestLiveWeather = null;
-
-    const maintenanceBanner = document.getElementById("maintenanceBanner");
-    const maintenanceText = document.getElementById("maintenanceText");
-    const pondBadge = document.getElementById("pondBadge");
-    const pondInput = document.getElementById("pondInput");
-    const savePondBtn = document.getElementById("savePondBtn");
-    const connBadge = document.getElementById("connBadge");
-    const doVal = document.getElementById("doVal");
-    const tempVal = document.getElementById("tempVal");
-    const tsVal = document.getElementById("tsVal");
-    const freshVal = document.getElementById("freshVal");
-    const doCard = document.getElementById("doCard");
-    const alertBanner = document.getElementById("alertBanner");
-    const filterPondBtn = document.getElementById("filterPondBtn");
-    const reloadHistoryBtn = document.getElementById("reloadHistoryBtn");
-    const toggleSeriesBtn = document.getElementById("toggleSeriesBtn");
-    const clearChartBtn = document.getElementById("clearChartBtn");
-    const chartStatus = document.getElementById("chartStatus");
-    const tfButtons = Array.from(document.querySelectorAll(".tf-btn"));
-
-    const weatherCond = document.getElementById("weatherCond");
-    const wAirTemp = document.getElementById("wAirTemp");
-    const wRainProb = document.getElementById("wRainProb");
-    const wWind = document.getElementById("wWind");
-    const weatherHourly = document.getElementById("weatherHourly");
-    const weatherMeta = document.getElementById("weatherMeta");
-    const refreshWeatherBtn = document.getElementById("refreshWeatherBtn");
-
-    const ctx = document.getElementById("telemetryChart").getContext("2d");
-    const telemetryChart = new Chart(ctx, {
-      type: "line",
-      data: {
-        labels: [],
-        datasets: [
-          { label: "DO (mg/L)", data: [], borderColor: "#38bdf8", backgroundColor: "rgba(56, 189, 248, 0.15)", borderWidth: 2, tension: 0.25, pointRadius: 2.5, yAxisID: "yDo" },
-          { label: "0.50 Threshold", data: [], borderColor: "#ef4444", borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, fill: false, yAxisID: "yDo" },
-          { label: "Temp (°C)", data: [], borderColor: "#fbbf24", backgroundColor: "rgba(251, 191, 36, 0.12)", borderWidth: 2, tension: 0.25, pointRadius: 2.5, yAxisID: "yTemp" }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false,
-        interaction: { mode: "index", intersect: false },
-        plugins: {
-          legend: { labels: { color: "#cbd5e1", boxWidth: 12, font: { size: 11 } } },
-          tooltip: {
-            callbacks: {
-              title: (items) => {
-                if (!items || !items.length) return "";
-                const idx = items[0].dataIndex;
-                const pt = visiblePoints[idx];
-                if (!pt) return items[0].label;
-                const tsLabel = pt.rawTs || new Date(pt.tsMs).toLocaleString();
-                return pt.pond ? `${tsLabel} • ${pt.pond}` : tsLabel;
-              },
-              afterBody: (items) => {
-                if (!items || !items.length) return [];
-                const idx = items[0].dataIndex;
-                const pt = visiblePoints[idx];
-                const w = pt && pt.weather;
-                if (!w) return ["Weather: No historical data on this row"];
-                const lines = [];
-                const cond = describeWeatherCode(w.weatherCode);
-                if (cond) lines.push(`Weather: ${cond}`);
-                const parts1 = [];
-                if (w.airTemp !== null) parts1.push(`Air: ${w.airTemp.toFixed(1)}°C`);
-                if (w.rainProb !== null) parts1.push(`Rain: ${w.rainProb}%`);
-                if (parts1.length) lines.push(parts1.join(" • "));
-                const parts2 = [];
-                if (w.precip !== null) parts2.push(`Precip: ${w.precip} mm`);
-                if (w.wind !== null) parts2.push(`Wind: ${w.wind.toFixed(1)} km/h`);
-                if (parts2.length) lines.push(parts2.join(" • "));
-                return lines;
-              }
-            }
-          }
-        },
-        scales: {
-          x: { ticks: { color: "#94a3b8", maxTicksLimit: 6, font: { size: 10 } }, grid: { color: "rgba(148, 163, 184, 0.12)" } },
-          yDo: { type: "linear", position: "left", beginAtZero: true, title: { display: true, text: "DO (mg/L)", color: "#38bdf8", font: { size: 11 } }, ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { color: "rgba(148, 163, 184, 0.12)" } },
-          yTemp: { type: "linear", position: "right", display: true, title: { display: true, text: "Temp (°C)", color: "#fbbf24", font: { size: 11 } }, ticks: { color: "#fbbf24", font: { size: 10 } }, grid: { drawOnChartArea: false } }
-        }
-      }
-    });
-
-    savePondBtn.addEventListener("click", () => applyPondName(pondInput.value, true));
-    pondInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        applyPondName(pondInput.value, true);
-      }
-    });
-    refreshWeatherBtn.addEventListener("click", fetchWeatherWidget);
-    tfButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        tfButtons.forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        selectedTf = btn.dataset.tf;
-        selectedWindowMs = Number(btn.dataset.ms);
-        renderChartForTimeframe(lastStatusExtra);
-      });
-    });
-    filterPondBtn.addEventListener("click", () => {
-      filterByActivePond = !filterByActivePond;
-      filterPondBtn.textContent = filterByActivePond ? "Pond Only" : "All Ponds";
-      filterPondBtn.classList.toggle("active-toggle", filterByActivePond);
-      renderChartForTimeframe(lastStatusExtra);
-    });
-    reloadHistoryBtn.addEventListener("click", () => fetchSheetHistory());
-    toggleSeriesBtn.addEventListener("click", () => {
-      showTempSeries = !showTempSeries;
-      telemetryChart.data.datasets[2].hidden = !showTempSeries;
-      telemetryChart.options.scales.yTemp.display = showTempSeries;
-      toggleSeriesBtn.textContent = showTempSeries ? "DO Only" : "DO + Temp";
-      telemetryChart.update();
-    });
-    clearChartBtn.addEventListener("click", () => {
-      pointsBuffer = [];
-      localStorage.removeItem(STORAGE_KEY);
-      renderChartForTimeframe("Cleared saved & chart points");
-    });
-
-    if ("Notification" in window && Notification.permission === "default") {
-      Notification.requestPermission().catch(() => {});
-    }
-
-    const mqttClient = mqtt.connect(BROKER_URL, { clean: true, reconnectPeriod: 4000 });
-    mqttClient.on("connect", () => {
-      if (!MAINTENANCE_MODE) {
-        connBadge.textContent = "Online";
-        connBadge.className = "badge online";
-      }
-      mqttClient.subscribe(TOPIC, (err) => {
-        if (err) console.error("MQTT subscribe error:", err);
-      });
-    });
-    mqttClient.on("message", (_topic, message) => {
-      handleTelemetryPayload(message.toString());
-    });
-    mqttClient.on("offline", () => {
-      if (!MAINTENANCE_MODE) {
-        connBadge.textContent = "Offline";
-        connBadge.className = "badge offline";
-      }
-    });
-
-    applyMaintenanceState();
-    loadPondName();
-    loadPointsFromStorage();
-    normalizeAndPrunePoints();
-    renderChartForTimeframe();
-    fetchSheetHistory();
-    fetchWeatherWidget();
-  </script>
-</body>
-</html>
+  <!-- Right Vertical Status Rail -->
+  <aside class="hmi-rail" aria-label="HMI Side Controls">
+    <div class="rail-group">
+      <div class="rail-slot ok" title="ESP32 Wi-Fi Telemetry">ESP32<br/>3.3V</div>
+      <div class="rail-slot maint" title="MAX3232 HW-044 Status">MAX<br/>FAULT</div>
+      <div class="rail-slot ok" title="9V Power Supply Verified">PWR<br/>9.33V</div>
+      <a class="rail-slot" href="https://docs.google.com/spreadsheets/d/1k1Jd1wkjCyrihGUPXJHSIQZ5RcPOvEfpF4NF_dbYiY4/edit" target="_blank" rel="noopener" title="Open Google Sheet Log">SHEET<br/>LOG</a>
+    </div>
+    <div class="rail-group">
+      <div class="rail-slot stop" title="Serial Acquisition Paused">PAUSE<br/>MODE</div>
+    </div>
+  </aside>
+</div>
