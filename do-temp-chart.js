@@ -14,19 +14,20 @@ function createDoTempLineConfig(getSourcePoints) {
         {
           label: "DO (mg/L)",
           data: [],
-          borderColor: "#fbbf24",
-          backgroundColor: "rgba(251, 191, 36, 0.16)",
-          borderWidth: 2,
+          borderColor: "#0284c7",
+          backgroundColor: "rgba(2, 132, 199, 0.16)",
+          borderWidth: 2.5,
           tension: 0.25,
-          pointRadius: 2.5,
+          pointRadius: 3,
+          pointBackgroundColor: "#0284c7",
           yAxisID: "yDo"
         },
         {
           label: "0.50 Threshold",
           data: [],
-          borderColor: "#ef4444",
+          borderColor: "#dc2626",
           borderDash: [5, 5],
-          borderWidth: 1.5,
+          borderWidth: 1.75,
           pointRadius: 0,
           fill: false,
           yAxisID: "yDo"
@@ -34,11 +35,12 @@ function createDoTempLineConfig(getSourcePoints) {
         {
           label: "Temp (°C)",
           data: [],
-          borderColor: "#c084fc",
-          backgroundColor: "rgba(192, 132, 252, 0.14)",
-          borderWidth: 2,
+          borderColor: "#15803d",
+          backgroundColor: "rgba(21, 128, 61, 0.14)",
+          borderWidth: 2.5,
           tension: 0.25,
-          pointRadius: 2.5,
+          pointRadius: 3,
+          pointBackgroundColor: "#15803d",
           yAxisID: "yTemp"
         }
       ]
@@ -49,8 +51,18 @@ function createDoTempLineConfig(getSourcePoints) {
       animation: false,
       interaction: { mode: "index", intersect: false },
       plugins: {
-        legend: { labels: { color: "#e9d5ff", boxWidth: 12, font: { size: 11 } } },
+        legend: {
+          labels: {
+            color: "#0f172a",
+            boxWidth: 14,
+            padding: 14,
+            font: { size: 12, weight: "700" }
+          }
+        },
         tooltip: {
+          backgroundColor: "#0f172a",
+          titleColor: "#f8fafc",
+          bodyColor: "#e2e8f0",
           callbacks: {
             title: (items) => {
               if (!items || !items.length) return "";
@@ -84,23 +96,23 @@ function createDoTempLineConfig(getSourcePoints) {
       },
       scales: {
         x: {
-          ticks: { color: "#b8b5d1", maxTicksLimit: 6, font: { size: 10 } },
-          grid: { color: "rgba(167, 139, 250, 0.12)" }
+          ticks: { color: "#334155", maxTicksLimit: 6, font: { size: 11, weight: "600" } },
+          grid: { color: "rgba(15, 23, 42, 0.08)" }
         },
         yDo: {
           type: "linear",
           position: "left",
           beginAtZero: true,
-          title: { display: true, text: "DO (mg/L)", color: "#fbbf24", font: { size: 11 } },
-          ticks: { color: "#b8b5d1", font: { size: 10 } },
-          grid: { color: "rgba(167, 139, 250, 0.12)" }
+          title: { display: true, text: "DO (mg/L)", color: "#0369a1", font: { size: 12, weight: "700" } },
+          ticks: { color: "#0369a1", font: { size: 11, weight: "600" } },
+          grid: { color: "rgba(15, 23, 42, 0.08)" }
         },
         yTemp: {
           type: "linear",
           position: "right",
           display: true,
-          title: { display: true, text: "Temp (°C)", color: "#c084fc", font: { size: 11 } },
-          ticks: { color: "#c084fc", font: { size: 10 } },
+          title: { display: true, text: "Temp (°C)", color: "#15803d", font: { size: 12, weight: "700" } },
+          ticks: { color: "#15803d", font: { size: 11, weight: "600" } },
           grid: { drawOnChartArea: false }
         }
       }
