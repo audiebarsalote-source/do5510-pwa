@@ -260,6 +260,7 @@
     }
 
     .maintenance-banner {
+      display: none;
       background: var(--warn-soft);
       border: 1px solid #fcd34d;
       border-left: 4px solid #d97706;
@@ -621,58 +622,59 @@
       .hmi-tile-row-secondary { grid-template-columns: repeat(2, 1fr); }
       .weather-hourly { grid-template-columns: repeat(3, 1fr); }
     }
+
     /* Fix horizontal clipping & overflow on mobile screens */
-.hmi-bezel,
-.hmi-screen,
-.hmi-body,
-.hmi-main,
-.tab-pane,
-.hmi-panel,
-.hmi-tile,
-.tile-readout,
-.sub-tile,
-.control-strip {
-  min-width: 0;
-  max-width: 100%;
-}
+    .hmi-bezel,
+    .hmi-screen,
+    .hmi-body,
+    .hmi-main,
+    .tab-pane,
+    .hmi-panel,
+    .hmi-tile,
+    .tile-readout,
+    .sub-tile,
+    .control-strip {
+      min-width: 0;
+      max-width: 100%;
+    }
 
-.hmi-screen {
-  overflow-x: clip;
-}
+    .hmi-screen {
+      overflow-x: clip;
+    }
 
-.tile-readout .value {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
+    .tile-readout .value {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
 
-.tile-readout .unit {
-  flex-shrink: 0;
-  margin-left: 8px;
-}
+    .tile-readout .unit {
+      flex-shrink: 0;
+      margin-left: 8px;
+    }
 
-@media (max-width: 760px) {
-  body {
-    padding: 8px;
-  }
+    @media (max-width: 760px) {
+      body {
+        padding: 8px;
+      }
 
-  .hmi-bezel {
-    padding: 8px;
-    border-radius: 12px;
-  }
+      .hmi-bezel {
+        padding: 8px;
+        border-radius: 12px;
+      }
 
-  .hmi-main {
-    padding: 10px;
-    border-right: none;
-  }
+      .hmi-main {
+        padding: 10px;
+        border-right: none;
+      }
 
-  .value {
-    font-size: 1.65rem;
-  }
+      .value {
+        font-size: 1.65rem;
+      }
 
-  .chart-wrap {
-    height: 210px;
-  }
-}
+      .chart-wrap {
+        height: 210px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -751,15 +753,15 @@
               <div class="hmi-tile status-tile">
                 <div class="tile-header">
                   <span>Telemetry &amp; Logging</span>
-                  <span class="tile-led warn"></span>
+                  <span class="tile-led"></span>
                 </div>
                 <div class="tile-readout">
-                  <span id="freshVal" class="value" style="font-size: 1.3rem;">Maintenance</span>
+                  <span id="freshVal" class="value" style="font-size: 1.3rem;">Connecting...</span>
                   <span class="unit">MQTT/Sheet</span>
                 </div>
                 <div class="tile-desc">Nagpapadala ng live reading at nagla-log sa Google Sheets.</div>
                 <div class="tile-footer">
-                  <span>Status: <span id="connBadge" class="badge maint">Under Maintenance</span></span>
+                  <span>Status: <span id="connBadge" class="badge">Connecting</span></span>
                 </div>
               </div>
             </div>
@@ -926,14 +928,14 @@
 
             <div class="hmi-panel">
               <div class="chart-header" style="margin-bottom:4px;">
-                <span class="panel-title">2-Week Build &amp; Maintenance Log (Up to Dec 5, 2026)</span>
-                <span class="badge maint">MAX3232 Fault</span>
+                <span class="panel-title">2-Week Build &amp; Maintenance Log</span>
+                <span class="badge online">MAX3232 Active</span>
               </div>
               <ul class="log-list">
                 <li><strong>Real-Time DO &amp; Temp + Google Sheets:</strong> Napagana ang real-time reading ng DO at temperature at naisave sa Google Sheets at telemetry logs.</li>
                 <li><strong>Installable App &amp; Remote Access:</strong> Puwedeng i-install sa PC at cellphone at mabuksan online kahit may connection block issues.</li>
                 <li><strong>Weather Forecast &amp; Low DO Alert:</strong> May weather forecast sa dashboard at email alert kapag bumaba ang DO sa mas mababa sa 0.50 mg/L.</li>
-                <li><strong>Hardware &amp; MAX3232 Fault:</strong> Na-verify ang 9V DC adapter (9.33V) at plywood enclosure layout; sira ang HW-044 (MAX3232) module kaya naka-maintenance muna habang hinihintay ang pamalit.</li>
+                <li><strong>Hardware &amp; MAX3232 Update:</strong> Na-verify ang 9V DC adapter (9.33V) at plywood enclosure layout; napalitan na ang sira na MAX3232 module at aktibo na muli ang live serial telemetry.</li>
               </ul>
             </div>
           </div>
@@ -942,12 +944,12 @@
         <aside class="hmi-rail" aria-label="Hardware Status Rail">
           <div class="rail-group">
             <button type="button" id="railEspBtn" class="rail-slot ok" title="ESP32 3.3V Controller">ESP32<br/>3.3V</button>
-            <button type="button" id="railMaxBtn" class="rail-slot maint" title="MAX3232 HW-044 Module Status">MAX<br/>FAULT</button>
+            <button type="button" id="railMaxBtn" class="rail-slot ok" title="MAX3232 Module Active">MAX<br/>OK</button>
             <button type="button" id="railPwrBtn" class="rail-slot ok" title="9V DC Power Supply (9.33V)">PWR<br/>9.33V</button>
             <a class="rail-slot" href="https://docs.google.com/spreadsheets/d/1k1Jd1wkjCyrihGUPXJHSIQZ5RcPOvEfpF4NF_dbYiY4/edit" target="_blank" rel="noopener" title="Open 15-Min Sheet Log">SHEET<br/>LOG</a>
           </div>
           <div class="rail-group">
-            <button type="button" id="railPauseBtn" class="rail-slot stop" title="Serial Acquisition Paused">PAUSE<br/>MODE</button>
+            <button type="button" id="railPauseBtn" class="rail-slot ok" title="Live Serial Acquisition Active">LIVE<br/>MODE</button>
           </div>
         </aside>
       </div>
@@ -1001,205 +1003,6 @@
           .catch(console.error);
       });
     }
-
-    let deferredPrompt;
-    const installBtn = document.getElementById("installBtn");
-    window.addEventListener("beforeinstallprompt", (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      installBtn.style.display = "inline-block";
-    });
-    installBtn.addEventListener("click", async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      installBtn.style.display = "none";
-    });
-
-    let activePond = DEFAULT_POND_NAME;
-    let filterByActivePond = true;
-    let lastAlertAt = 0;
-    let showTempSeries = true;
-    let selectedTf = "5m";
-    let selectedWindowMs = 300000;
-    let pointsBuffer = [];
-    let visiblePoints = [];
-    let lastStatusExtra = "";
-    let latestLiveWeather = null;
-
-    const maintenanceBanner = document.getElementById("maintenanceBanner");
-    const maintenanceText = document.getElementById("maintenanceText");
-    const pondBadge = document.getElementById("pondBadge");
-    const pondInput = document.getElementById("pondInput");
-    const savePondBtn = document.getElementById("savePondBtn");
-    const connBadge = document.getElementById("connBadge");
-    const doVal = document.getElementById("doVal");
-    const tempVal = document.getElementById("tempVal");
-    const tsVal = document.getElementById("tsVal");
-    const freshVal = document.getElementById("freshVal");
-    const doCard = document.getElementById("doCard");
-    const alertBanner = document.getElementById("alertBanner");
-    const filterPondBtn = document.getElementById("filterPondBtn");
-    const reloadHistoryBtn = document.getElementById("reloadHistoryBtn");
-    const toggleSeriesBtn = document.getElementById("toggleSeriesBtn");
-    const clearChartBtn = document.getElementById("clearChartBtn");
-    const chartStatus = document.getElementById("chartStatus");
-    const tfButtons = Array.from(document.querySelectorAll("#tfBar .tf-btn"));
-
-    const weatherCond = document.getElementById("weatherCond");
-    const wAirTemp = document.getElementById("wAirTemp");
-    const wRainProb = document.getElementById("wRainProb");
-    const wWind = document.getElementById("wWind");
-    const weatherHourly = document.getElementById("weatherHourly");
-    const weatherMeta = document.getElementById("weatherMeta");
-    const refreshWeatherBtn = document.getElementById("refreshWeatherBtn");
-
-    const ctx = document.getElementById("telemetryChart").getContext("2d");
-    const telemetryChart = new Chart(ctx, {
-      type: "line",
-      data: {
-        labels: [],
-        datasets: [
-          { label: "DO (mg/L)", data: [], borderColor: "#0284c7", backgroundColor: "rgba(2, 132, 199, 0.16)", borderWidth: 2.5, tension: 0.25, pointRadius: 3, yAxisID: "yDo" },
-          { label: "0.50 Threshold", data: [], borderColor: "#dc2626", borderDash: [5, 5], borderWidth: 1.75, pointRadius: 0, fill: false, yAxisID: "yDo" },
-          { label: "Temp (°C)", data: [], borderColor: "#15803d", backgroundColor: "rgba(21, 128, 61, 0.14)", borderWidth: 2.5, tension: 0.25, pointRadius: 3, yAxisID: "yTemp" }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false,
-        interaction: { mode: "index", intersect: false },
-        plugins: {
-          legend: { labels: { color: "#0f172a", boxWidth: 14, padding: 14, font: { size: 12, weight: "700" } } },
-          tooltip: {
-            backgroundColor: "#0f172a",
-            titleColor: "#f8fafc",
-            bodyColor: "#e2e8f0",
-            callbacks: {
-              title: (items) => {
-                if (!items || !items.length) return "";
-                const idx = items[0].dataIndex;
-                const pt = visiblePoints[idx];
-                if (!pt) return items[0].label;
-                const tsLabel = pt.rawTs || new Date(pt.tsMs).toLocaleString();
-                return pt.pond ? `${tsLabel} • ${pt.pond}` : tsLabel;
-              },
-              afterBody: (items) => {
-                if (!items || !items.length) return [];
-                const idx = items[0].dataIndex;
-                const pt = visiblePoints[idx];
-                const w = pt && pt.weather;
-                if (!w) return ["Weather: No historical data on this row"];
-                const lines = [];
-                const cond = describeWeatherCode(w.weatherCode);
-                if (cond) lines.push(`Weather: ${cond}`);
-                const parts1 = [];
-                if (w.airTemp !== null) parts1.push(`Air: ${w.airTemp.toFixed(1)}°C`);
-                if (w.rainProb !== null) parts1.push(`Rain: ${w.rainProb}%`);
-                if (parts1.length) lines.push(parts1.join(" • "));
-                const parts2 = [];
-                if (w.precip !== null) parts2.push(`Precip: ${w.precip} mm`);
-                if (w.wind !== null) parts2.push(`Wind: ${w.wind.toFixed(1)} km/h`);
-                if (parts2.length) lines.push(parts2.join(" • "));
-                return lines;
-              }
-            }
-          }
-        },
-        scales: {
-          x: { ticks: { color: "#334155", maxTicksLimit: 6, font: { size: 11, weight: "600" } }, grid: { color: "rgba(15, 23, 42, 0.08)" } },
-          yDo: { type: "linear", position: "left", beginAtZero: true, title: { display: true, text: "DO (mg/L)", color: "#0369a1", font: { size: 12, weight: "700" } }, ticks: { color: "#0369a1", font: { size: 11, weight: "600" } }, grid: { color: "rgba(15, 23, 42, 0.08)" } },
-          yTemp: { type: "linear", position: "right", display: true, title: { display: true, text: "Temp (°C)", color: "#15803d", font: { size: 12, weight: "700" } }, ticks: { color: "#15803d", font: { size: 11, weight: "600" } }, grid: { drawOnChartArea: false } }
-        }
-      }
-    });
-
-    if (typeof renderChartForTimeframe === "function") {
-      const baseRenderChart = renderChartForTimeframe;
-      renderChartForTimeframe = function (extraMsg = "") {
-        baseRenderChart(extraMsg);
-        if (typeof syncDoTempTabChart === "function") syncDoTempTabChart();
-        if (typeof syncPhSalinityChart === "function") syncPhSalinityChart();
-      };
-    }
-
-    savePondBtn.addEventListener("click", () => applyPondName(pondInput.value, true));
-    pondInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        applyPondName(pondInput.value, true);
-      }
-    });
-    refreshWeatherBtn.addEventListener("click", fetchWeatherWidget);
-    tfButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        tfButtons.forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        selectedTf = btn.dataset.tf;
-        selectedWindowMs = Number(btn.dataset.ms);
-        renderChartForTimeframe(lastStatusExtra);
-      });
-    });
-    filterPondBtn.addEventListener("click", () => {
-      filterByActivePond = !filterByActivePond;
-      filterPondBtn.textContent = filterByActivePond ? "Pond Only" : "All Ponds";
-      filterPondBtn.classList.toggle("active-toggle", filterByActivePond);
-      renderChartForTimeframe(lastStatusExtra);
-    });
-    reloadHistoryBtn.addEventListener("click", () => fetchSheetHistory());
-    toggleSeriesBtn.addEventListener("click", () => {
-      showTempSeries = !showTempSeries;
-      telemetryChart.data.datasets[2].hidden = !showTempSeries;
-      telemetryChart.options.scales.yTemp.display = showTempSeries;
-      if (typeof doTempTabChart !== "undefined" && doTempTabChart) {
-        doTempTabChart.data.datasets[2].hidden = !showTempSeries;
-        doTempTabChart.options.scales.yTemp.display = showTempSeries;
-        doTempTabChart.update();
-      }
-      toggleSeriesBtn.textContent = showTempSeries ? "DO Only" : "DO + Temp";
-      telemetryChart.update();
-    });
-    clearChartBtn.addEventListener("click", () => {
-      pointsBuffer = [];
-      localStorage.removeItem(STORAGE_KEY);
-      renderChartForTimeframe("Cleared saved & chart points");
-    });
-
-    if ("Notification" in window && Notification.permission === "default") {
-      Notification.requestPermission().catch(() => {});
-    }
-
-    const mqttClient = mqtt.connect(BROKER_URL, { clean: true, reconnectPeriod: 4000 });
-    mqttClient.on("connect", () => {
-      if (!MAINTENANCE_MODE) {
-        connBadge.textContent = "Online";
-        connBadge.className = "badge online";
-      }
-      mqttClient.subscribe(TOPIC, (err) => {
-        if (err) console.error("MQTT subscribe error:", err);
-      });
-    });
-    mqttClient.on("message", (_topic, message) => {
-      handleTelemetryPayload(message.toString());
-    });
-    mqttClient.on("offline", () => {
-      if (!MAINTENANCE_MODE) {
-        connBadge.textContent = "Offline";
-        connBadge.className = "badge offline";
-      }
-    });
-
-    applyMaintenanceState();
-    loadPondName();
-    loadPointsFromStorage();
-    normalizeAndPrunePoints();
-    renderChartForTimeframe();
-    if (typeof syncDoTempTabChart === "function") syncDoTempTabChart();
-    if (typeof syncPhSalinityChart === "function") syncPhSalinityChart();
-    fetchSheetHistory();
-    fetchWeatherWidget();
   </script>
 </body>
 </html>
