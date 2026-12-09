@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0284c7" />
+  <meta name="theme-color" content="#0891b2" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>Development of an IoT-Based Automated Water Quality Monitoring and Data Logging System for Aquaculture Operations</title>
@@ -13,17 +13,18 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --outer-bg: #eef4f8;
+      --outer-bg: #eef7fa;
       --bezel: #ffffff;
-      --panel-bg: #f8fafc;
+      --panel-bg: #f8fbfc;
       --tile-bg: #ffffff;
-      --tile-soft: #f1f7fb;
-      --tile-border: #dbe7f0;
-      --header-grad: linear-gradient(90deg, #0284c7 0%, #0ea5e9 55%, #16a34a 100%);
+      --tile-soft: #eff8fb;
+      --tile-border: #cfe8f0;
+      --header-grad: linear-gradient(90deg, #0e7490 0%, #06b6d4 58%, #16a34a 100%);
       --text: #0f172a;
       --muted: #475569;
-      --blue: #0284c7;
-      --blue-soft: #e0f2fe;
+      --aqua: #0891b2;
+      --aqua-bright: #06b6d4;
+      --aqua-soft: #cffafe;
       --green: #16a34a;
       --green-soft: #dcfce7;
       --warn: #b45309;
@@ -40,7 +41,7 @@
       margin: 0;
       padding: 14px;
       background:
-        radial-gradient(circle at 15% 10%, rgba(14, 165, 233, 0.12), transparent 42%),
+        radial-gradient(circle at 15% 10%, rgba(6, 182, 212, 0.14), transparent 42%),
         radial-gradient(circle at 85% 15%, rgba(22, 163, 74, 0.10), transparent 40%),
         var(--outer-bg);
       color: var(--text);
@@ -69,7 +70,7 @@
       flex-direction: column;
     }
 
-    /* Top Soft Blue to Fresh Green Bar */
+    /* Top Aqua Blue to Fresh Green Bar */
     .hmi-topbar {
       background: var(--header-grad);
       padding: 10px 14px;
@@ -77,7 +78,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      border-bottom: 1px solid #bae6fd;
+      border-bottom: 1px solid #a5f3fc;
       flex-wrap: wrap;
     }
 
@@ -90,7 +91,7 @@
 
     .hmi-tab-btn {
       background: rgba(255, 255, 255, 0.18);
-      border: 1px solid rgba(255, 255, 255, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.45);
       color: #ffffff;
       border-radius: 6px;
       padding: 7px 11px;
@@ -107,7 +108,7 @@
     .hmi-tab-btn:hover {
       background: #ffffff;
       border-color: #ffffff;
-      color: #0369a1;
+      color: #0e7490;
     }
 
     .hmi-brand {
@@ -123,8 +124,8 @@
       font-size: 0.78rem;
       font-weight: 700;
       background: #ffffff;
-      color: #0f766e;
-      border: 1px solid #bbf7d0;
+      color: #0e7490;
+      border: 1px solid #a5f3fc;
     }
 
     /* Main Workspace + Right Vertical Status Rail */
@@ -144,9 +145,9 @@
 
     /* Value Proposition / System Overview Hero */
     .system-hero {
-      background: linear-gradient(120deg, #ffffff 0%, #f0f9ff 62%, #f0fdf4 100%);
-      border: 1px solid #cfe4f2;
-      border-left: 4px solid var(--green);
+      background: linear-gradient(120deg, #ffffff 0%, #ecfeff 62%, #f0fdf4 100%);
+      border: 1px solid #bae6fd;
+      border-left: 4px solid var(--aqua-bright);
       border-radius: 8px;
       padding: 12px 14px;
       display: flex;
@@ -161,7 +162,7 @@
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.8px;
-      color: var(--green);
+      color: var(--aqua);
       margin-bottom: 3px;
     }
 
@@ -188,12 +189,12 @@
 
     .pillar-chip {
       background: #ffffff;
-      border: 1px solid #bae6fd;
+      border: 1px solid #a5f3fc;
       border-radius: 6px;
       padding: 6px 9px;
       font-size: 0.72rem;
       font-weight: 700;
-      color: #0369a1;
+      color: #0e7490;
     }
 
     .tab-pane {
@@ -306,7 +307,7 @@
     .hmi-tile {
       background: var(--tile-bg);
       border: 1px solid var(--tile-border);
-      border-top: 3px solid var(--blue);
+      border-top: 3px solid var(--aqua-bright);
       border-radius: 8px;
       padding: 12px;
       display: flex;
@@ -317,10 +318,10 @@
     }
 
     .hmi-tile.temp-tile { border-top-color: var(--green); }
-    .hmi-tile.status-tile { border-top-color: #0ea5e9; }
+    .hmi-tile.status-tile { border-top-color: var(--aqua); }
     .hmi-tile.ph-tile { border-top-color: var(--green); }
-    .hmi-tile.salinity-tile { border-top-color: var(--blue); }
-    .hmi-tile.soon-tile { background: #fbfdff; }
+    .hmi-tile.salinity-tile { border-top-color: var(--aqua-bright); }
+    .hmi-tile.soon-tile { background: #fbfdfe; }
 
     .hmi-tile.alert {
       border-color: var(--danger);
@@ -359,9 +360,9 @@
       border-radius: 999px;
       font-size: 0.68rem;
       font-weight: 700;
-      background: var(--blue-soft);
-      color: #0369a1;
-      border: 1px solid #bae6fd;
+      background: var(--aqua-soft);
+      color: #0e7490;
+      border: 1px solid #a5f3fc;
       white-space: nowrap;
     }
 
@@ -370,7 +371,7 @@
       align-items: baseline;
       justify-content: space-between;
       background: var(--tile-soft);
-      border: 1px solid #e2ecf4;
+      border: 1px solid #d7eef5;
       border-radius: 6px;
       padding: 10px 12px;
     }
@@ -388,7 +389,7 @@
     .unit {
       font-size: 0.85rem;
       font-weight: 700;
-      color: var(--blue);
+      color: var(--aqua);
     }
 
     .tile-desc {
@@ -449,7 +450,7 @@
 
     .sub-tile .w-sub {
       font-size: 0.72rem;
-      color: var(--green);
+      color: var(--aqua);
       margin-top: 3px;
       white-space: nowrap;
       overflow: hidden;
@@ -479,7 +480,7 @@
     .pond-bar label {
       font-size: 0.76rem;
       font-weight: 700;
-      color: #0369a1;
+      color: #0e7490;
       text-transform: uppercase;
       white-space: nowrap;
     }
@@ -497,7 +498,7 @@
 
     .pond-input:focus {
       outline: none;
-      border-color: var(--blue);
+      border-color: var(--aqua-bright);
       background: #ffffff;
     }
 
@@ -516,7 +517,7 @@
       font-size: 0.74rem;
     }
     .hour-pill .h-time { color: var(--muted); margin-bottom: 3px; }
-    .hour-pill .h-temp { font-weight: 700; color: #0284c7; }
+    .hour-pill .h-temp { font-weight: 700; color: #0891b2; }
     .hour-pill .h-rain { color: #15803d; font-size: 0.68rem; margin-top: 2px; }
 
     .hmi-panel {
@@ -561,14 +562,14 @@
     }
 
     .mini-btn:hover, .tf-btn:hover {
-      border-color: #7dd3fc;
-      background: #f0f9ff;
+      border-color: #67e8f9;
+      background: #ecfeff;
     }
 
     .mini-btn.active-toggle,
     .tf-btn.active {
-      background: #0284c7;
-      border-color: #0284c7;
+      background: #0891b2;
+      border-color: #06b6d4;
       color: #ffffff;
     }
 
@@ -576,7 +577,7 @@
       position: relative;
       height: 240px;
       width: 100%;
-      background: #f8fafc;
+      background: #f8fbfc;
       border: 1px solid #e2e8f0;
       border-radius: 6px;
       padding: 6px;
@@ -631,7 +632,7 @@
 <body>
   <div class="hmi-bezel">
     <div class="hmi-screen">
-      <!-- Top Soft Blue & Fresh Green Header -->
+      <!-- Top Aqua Blue & Fresh Green Header -->
       <div class="hmi-topbar">
         <div class="hmi-nav-icons" role="tablist">
           <button type="button" class="hmi-tab-btn active" data-tab="tabTelemetry">📊 DO &amp; Temp</button>
@@ -1023,7 +1024,7 @@
       data: {
         labels: [],
         datasets: [
-          { label: "DO (mg/L)", data: [], borderColor: "#0284c7", backgroundColor: "rgba(2, 132, 199, 0.14)", borderWidth: 2, tension: 0.25, pointRadius: 2.5, yAxisID: "yDo" },
+          { label: "DO (mg/L)", data: [], borderColor: "#06b6d4", backgroundColor: "rgba(6, 182, 212, 0.14)", borderWidth: 2, tension: 0.25, pointRadius: 2.5, yAxisID: "yDo" },
           { label: "0.50 Threshold", data: [], borderColor: "#dc2626", borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, fill: false, yAxisID: "yDo" },
           { label: "Temp (°C)", data: [], borderColor: "#16a34a", backgroundColor: "rgba(22, 163, 74, 0.12)", borderWidth: 2, tension: 0.25, pointRadius: 2.5, yAxisID: "yTemp" }
         ]
@@ -1069,7 +1070,7 @@
         },
         scales: {
           x: { ticks: { color: "#64748b", maxTicksLimit: 6, font: { size: 10 } }, grid: { color: "rgba(148, 163, 184, 0.2)" } },
-          yDo: { type: "linear", position: "left", beginAtZero: true, title: { display: true, text: "DO (mg/L)", color: "#0284c7", font: { size: 11 } }, ticks: { color: "#64748b", font: { size: 10 } }, grid: { color: "rgba(148, 163, 184, 0.2)" } },
+          yDo: { type: "linear", position: "left", beginAtZero: true, title: { display: true, text: "DO (mg/L)", color: "#0891b2", font: { size: 11 } }, ticks: { color: "#64748b", font: { size: 10 } }, grid: { color: "rgba(148, 163, 184, 0.2)" } },
           yTemp: { type: "linear", position: "right", display: true, title: { display: true, text: "Temp (°C)", color: "#16a34a", font: { size: 11 } }, ticks: { color: "#16a34a", font: { size: 10 } }, grid: { drawOnChartArea: false } }
         }
       }
