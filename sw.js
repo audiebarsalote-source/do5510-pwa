@@ -1,4 +1,4 @@
-const CACHE_NAME = "do5510-pwa-v9";
+const CACHE_NAME = "do5510-pwa-v10";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
