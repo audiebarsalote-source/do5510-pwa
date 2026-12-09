@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#4c1d95" />
+  <meta name="theme-color" content="#0284c7" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>Development of an IoT-Based Automated Water Quality Monitoring and Data Logging System for Aquaculture Operations</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -13,20 +13,22 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --outer-bg: #111318;
-      --bezel: #07080a;
-      --panel-bg: #181a20;
-      --tile-bg: #22252d;
-      --tile-dark: #14161b;
-      --tile-border: #343844;
-      --purple-bar: linear-gradient(90deg, #4c1d95 0%, #6d28d9 65%, #581c87 100%);
-      --text: #f8fafc;
-      --muted: #9ca3af;
-      --accent: #38bdf8;
-      --temp: #fbbf24;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
+      --outer-bg: #eef4f8;
+      --bezel: #ffffff;
+      --panel-bg: #f8fafc;
+      --tile-bg: #ffffff;
+      --tile-soft: #f1f7fb;
+      --tile-border: #dbe7f0;
+      --header-grad: linear-gradient(90deg, #0284c7 0%, #0ea5e9 55%, #16a34a 100%);
+      --text: #0f172a;
+      --muted: #475569;
+      --blue: #0284c7;
+      --blue-soft: #e0f2fe;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #dc2626;
     }
 
     *, *::before, *::after {
@@ -37,42 +39,45 @@
     body {
       margin: 0;
       padding: 14px;
-      background: var(--outer-bg);
+      background:
+        radial-gradient(circle at 15% 10%, rgba(14, 165, 233, 0.12), transparent 42%),
+        radial-gradient(circle at 85% 15%, rgba(22, 163, 74, 0.10), transparent 40%),
+        var(--outer-bg);
       color: var(--text);
       display: flex;
       justify-content: center;
       min-height: 100vh;
     }
 
-    /* Industrial Touchscreen Bezel Frame */
+    /* Clean Light Frame */
     .hmi-bezel {
       width: 100%;
       max-width: 960px;
       background: var(--bezel);
-      border: 3px solid #272a34;
+      border: 1px solid #cbd5e1;
       border-radius: 16px;
       padding: 12px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
     }
 
     .hmi-screen {
       background: var(--panel-bg);
-      border: 1px solid #2e323e;
-      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
     }
 
-    /* Top Purple HMI Bar */
+    /* Top Soft Blue to Fresh Green Bar */
     .hmi-topbar {
-      background: var(--purple-bar);
+      background: var(--header-grad);
       padding: 10px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      border-bottom: 2px solid #2e1065;
+      border-bottom: 1px solid #bae6fd;
       flex-wrap: wrap;
     }
 
@@ -84,9 +89,9 @@
     }
 
     .hmi-tab-btn {
-      background: rgba(15, 10, 30, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      color: #f3e8ff;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      color: #ffffff;
       border-radius: 6px;
       padding: 7px 11px;
       font-size: 0.8rem;
@@ -95,14 +100,14 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      transition: background 0.15s, border-color 0.15s;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
 
     .hmi-tab-btn.active,
     .hmi-tab-btn:hover {
-      background: rgba(255, 255, 255, 0.24);
-      border-color: #e9d5ff;
-      color: #ffffff;
+      background: #ffffff;
+      border-color: #ffffff;
+      color: #0369a1;
     }
 
     .hmi-brand {
@@ -114,18 +119,18 @@
 
     .pond-pill {
       padding: 4px 10px;
-      border-radius: 4px;
+      border-radius: 999px;
       font-size: 0.78rem;
       font-weight: 700;
-      background: rgba(0, 0, 0, 0.45);
-      color: #e9d5ff;
-      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: #ffffff;
+      color: #0f766e;
+      border: 1px solid #bbf7d0;
     }
 
     /* Main Workspace + Right Vertical Status Rail */
     .hmi-body {
       display: grid;
-      grid-template-columns: 1fr 72px;
+      grid-template-columns: 1fr 76px;
       min-height: 540px;
     }
 
@@ -134,14 +139,14 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      border-right: 1px solid #2d313d;
+      border-right: 1px solid #e2e8f0;
     }
 
     /* Value Proposition / System Overview Hero */
     .system-hero {
-      background: #1e212b;
-      border: 1px solid #343844;
-      border-left: 4px solid #6d28d9;
+      background: linear-gradient(120deg, #ffffff 0%, #f0f9ff 62%, #f0fdf4 100%);
+      border: 1px solid #cfe4f2;
+      border-left: 4px solid var(--green);
       border-radius: 8px;
       padding: 12px 14px;
       display: flex;
@@ -156,7 +161,7 @@
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.8px;
-      color: var(--accent);
+      color: var(--green);
       margin-bottom: 3px;
     }
 
@@ -164,7 +169,7 @@
       margin: 0 0 4px;
       font-size: 1.04rem;
       font-weight: 800;
-      color: #f8fafc;
+      color: #0f172a;
       line-height: 1.25;
     }
 
@@ -182,13 +187,13 @@
     }
 
     .pillar-chip {
-      background: #14161c;
-      border: 1px solid #343844;
+      background: #ffffff;
+      border: 1px solid #bae6fd;
       border-radius: 6px;
       padding: 6px 9px;
       font-size: 0.72rem;
       font-weight: 700;
-      color: #e2e8f0;
+      color: #0369a1;
     }
 
     .tab-pane {
@@ -202,7 +207,7 @@
     }
 
     .hmi-rail {
-      background: #101216;
+      background: #f1f5f9;
       padding: 10px 6px;
       display: flex;
       flex-direction: column;
@@ -220,11 +225,11 @@
     }
 
     .rail-slot {
-      width: 54px;
+      width: 58px;
       height: 46px;
       border-radius: 6px;
-      background: #1c1f26;
-      border: 1px solid #323642;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -239,34 +244,44 @@
       line-height: 1.15;
     }
 
-    .rail-slot.ok { border-color: var(--ok); color: var(--ok); }
-    .rail-slot.maint { border-color: var(--warn); color: var(--warn); }
+    .rail-slot.ok {
+      border-color: #86efac;
+      background: #f0fdf4;
+      color: #15803d;
+    }
+
+    .rail-slot.maint {
+      border-color: #fde68a;
+      background: #fffbeb;
+      color: #b45309;
+    }
+
     .rail-slot.stop {
-      background: #7f1d1d;
-      border-color: #ef4444;
-      color: #fff;
+      background: #fef2f2;
+      border-color: #fca5a5;
+      color: #b91c1c;
     }
 
     /* Maintenance & Alert Strips */
     .maintenance-banner {
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      border-left: 4px solid var(--warn);
-      color: #fde68a;
+      background: var(--warn-soft);
+      border: 1px solid #fcd34d;
+      border-left: 4px solid #d97706;
+      color: #78350f;
       padding: 9px 12px;
       border-radius: 6px;
       font-size: 0.82rem;
       line-height: 1.4;
     }
     .maintenance-banner strong {
-      color: #fbbf24;
+      color: #92400e;
       margin-right: 6px;
     }
 
     .alert-banner {
       display: none;
       background: var(--danger);
-      color: #fff;
+      color: #ffffff;
       padding: 9px 12px;
       border-radius: 6px;
       font-weight: 800;
@@ -275,7 +290,7 @@
       letter-spacing: 0.4px;
     }
 
-    /* Industrial Numeric Tiles */
+    /* Primary & Secondary Tiles */
     .hmi-tile-row-primary {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -291,25 +306,26 @@
     .hmi-tile {
       background: var(--tile-bg);
       border: 1px solid var(--tile-border);
-      border-top: 3px solid #6d28d9;
+      border-top: 3px solid var(--blue);
       border-radius: 8px;
       padding: 12px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 8px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
     }
 
-    .hmi-tile.temp-tile { border-top-color: #d97706; }
-    .hmi-tile.status-tile { border-top-color: #0284c7; }
-    .hmi-tile.ph-tile { border-top-color: #10b981; }
-    .hmi-tile.salinity-tile { border-top-color: #06b6d4; }
-    .hmi-tile.soon-tile { opacity: 0.94; }
+    .hmi-tile.temp-tile { border-top-color: var(--green); }
+    .hmi-tile.status-tile { border-top-color: #0ea5e9; }
+    .hmi-tile.ph-tile { border-top-color: var(--green); }
+    .hmi-tile.salinity-tile { border-top-color: var(--blue); }
+    .hmi-tile.soon-tile { background: #fbfdff; }
 
     .hmi-tile.alert {
       border-color: var(--danger);
       border-top-color: var(--danger);
-      background: rgba(239, 68, 68, 0.18);
+      background: #fef2f2;
     }
 
     .tile-header {
@@ -319,7 +335,7 @@
       font-size: 0.76rem;
       text-transform: uppercase;
       letter-spacing: 0.5px;
-      color: #cbd5e1;
+      color: #334155;
       font-weight: 800;
       gap: 6px;
     }
@@ -328,24 +344,24 @@
       width: 9px;
       height: 9px;
       border-radius: 2px;
-      background: var(--ok);
-      box-shadow: 0 0 6px var(--ok);
+      background: var(--green);
+      box-shadow: 0 0 6px rgba(22, 163, 74, 0.45);
       flex-shrink: 0;
     }
 
     .tile-led.warn {
-      background: var(--warn);
-      box-shadow: 0 0 6px var(--warn);
+      background: #f59e0b;
+      box-shadow: 0 0 6px rgba(245, 158, 11, 0.45);
     }
 
     .soon-badge {
       padding: 2px 8px;
-      border-radius: 4px;
+      border-radius: 999px;
       font-size: 0.68rem;
       font-weight: 700;
-      background: rgba(148, 163, 184, 0.16);
-      color: #cbd5e1;
-      border: 1px dashed rgba(148, 163, 184, 0.45);
+      background: var(--blue-soft);
+      color: #0369a1;
+      border: 1px solid #bae6fd;
       white-space: nowrap;
     }
 
@@ -353,8 +369,8 @@
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      background: var(--tile-dark);
-      border: 1px solid #2b2f3a;
+      background: var(--tile-soft);
+      border: 1px solid #e2ecf4;
       border-radius: 6px;
       padding: 10px 12px;
     }
@@ -363,16 +379,16 @@
       font-size: 2.1rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
-      color: #ffffff;
+      color: #0f172a;
       line-height: 1;
     }
 
-    .hmi-tile.alert .value { color: #fca5a5; }
+    .hmi-tile.alert .value { color: #b91c1c; }
 
     .unit {
       font-size: 0.85rem;
       font-weight: 700;
-      color: var(--muted);
+      color: var(--blue);
     }
 
     .tile-desc {
@@ -383,12 +399,12 @@
 
     .tile-footer {
       font-size: 0.74rem;
-      color: #cbd5e1;
+      color: #334155;
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding-top: 4px;
-      border-top: 1px solid #2b2f3a;
+      border-top: 1px solid #edf2f7;
     }
 
     .badge {
@@ -396,14 +412,13 @@
       border-radius: 4px;
       font-size: 0.72rem;
       font-weight: 700;
-      background: #334155;
-      color: #f8fafc;
+      background: #e2e8f0;
+      color: #334155;
     }
-    .badge.online { background: rgba(34, 197, 94, 0.22); color: var(--ok); border: 1px solid rgba(34, 197, 94, 0.4); }
-    .badge.offline { background: rgba(239, 68, 68, 0.22); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.4); }
-    .badge.maint { background: rgba(245, 158, 11, 0.22); color: var(--warn); border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge.online { background: var(--green-soft); color: #15803d; border: 1px solid #86efac; }
+    .badge.offline { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+    .badge.maint { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
 
-    /* Secondary Row: Weather + Last Telemetry Strip */
     .hmi-tile-row-secondary {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -411,8 +426,8 @@
     }
 
     .sub-tile {
-      background: #1c1f27;
-      border: 1px solid #2f3340;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
       border-radius: 8px;
       padding: 10px 12px;
     }
@@ -429,22 +444,21 @@
       font-size: 1.28rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
-      color: #f8fafc;
+      color: #0f172a;
     }
 
     .sub-tile .w-sub {
       font-size: 0.72rem;
-      color: var(--accent);
+      color: var(--green);
       margin-top: 3px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    /* Pond & Hourly Strip */
     .control-strip {
-      background: #14161c;
-      border: 1px solid #2c303c;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
       border-radius: 8px;
       padding: 10px 12px;
       display: flex;
@@ -465,7 +479,7 @@
     .pond-bar label {
       font-size: 0.76rem;
       font-weight: 700;
-      color: var(--muted);
+      color: #0369a1;
       text-transform: uppercase;
       white-space: nowrap;
     }
@@ -474,16 +488,17 @@
       flex: 1;
       padding: 6px 10px;
       border-radius: 6px;
-      border: 1px solid #3f4454;
-      background: #0b0c10;
-      color: #fff;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
       font-size: 0.84rem;
       font-weight: 700;
     }
 
     .pond-input:focus {
       outline: none;
-      border-color: var(--accent);
+      border-color: var(--blue);
+      background: #ffffff;
     }
 
     .weather-hourly {
@@ -493,21 +508,20 @@
     }
 
     .hour-pill {
-      background: #181b23;
-      border: 1px solid #2b2f3b;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
       border-radius: 6px;
       padding: 8px 6px;
       text-align: center;
       font-size: 0.74rem;
     }
     .hour-pill .h-time { color: var(--muted); margin-bottom: 3px; }
-    .hour-pill .h-temp { font-weight: 700; color: var(--accent); }
-    .hour-pill .h-rain { color: #93c5fd; font-size: 0.68rem; margin-top: 2px; }
+    .hour-pill .h-temp { font-weight: 700; color: #0284c7; }
+    .hour-pill .h-rain { color: #15803d; font-size: 0.68rem; margin-top: 2px; }
 
-    /* Chart & Log Panels */
     .hmi-panel {
-      background: #14161c;
-      border: 1px solid #2d313e;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
       border-radius: 8px;
       padding: 12px;
     }
@@ -526,7 +540,7 @@
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.5px;
-      color: #e2e8f0;
+      color: #1e293b;
     }
 
     .chart-controls, .tf-bar {
@@ -540,25 +554,30 @@
       font-size: 0.74rem;
       font-weight: 700;
       border-radius: 6px;
-      border: 1px solid #3a3f4e;
-      background: #232732;
-      color: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
       cursor: pointer;
+    }
+
+    .mini-btn:hover, .tf-btn:hover {
+      border-color: #7dd3fc;
+      background: #f0f9ff;
     }
 
     .mini-btn.active-toggle,
     .tf-btn.active {
-      background: #6d28d9;
-      border-color: #a78bfa;
-      color: #fff;
+      background: #0284c7;
+      border-color: #0284c7;
+      color: #ffffff;
     }
 
     .chart-wrap {
       position: relative;
       height: 240px;
       width: 100%;
-      background: #0d0f13;
-      border: 1px solid #262a35;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
       border-radius: 6px;
       padding: 6px;
     }
@@ -577,12 +596,11 @@
       line-height: 1.5;
     }
     .log-list li { margin-bottom: 5px; }
-    .log-list strong { color: #f1f5f9; }
+    .log-list strong { color: #0f172a; }
 
-    /* Bottom Bezel Status Bar */
     .hmi-bottombar {
-      background: #0c0e12;
-      border-top: 1px solid #262a34;
+      background: #f1f5f9;
+      border-top: 1px solid #e2e8f0;
       padding: 7px 14px;
       display: flex;
       justify-content: space-between;
@@ -599,7 +617,7 @@
       .hmi-body { grid-template-columns: 1fr; }
       .hmi-rail {
         flex-direction: row;
-        border-top: 1px solid #2d313d;
+        border-top: 1px solid #e2e8f0;
         padding: 8px;
       }
       .rail-group { flex-direction: row; justify-content: center; flex-wrap: wrap; }
@@ -613,7 +631,7 @@
 <body>
   <div class="hmi-bezel">
     <div class="hmi-screen">
-      <!-- Top Purple Navigation Header -->
+      <!-- Top Soft Blue & Fresh Green Header -->
       <div class="hmi-topbar">
         <div class="hmi-nav-icons" role="tablist">
           <button type="button" class="hmi-tab-btn active" data-tab="tabTelemetry">📊 DO &amp; Temp</button>
@@ -637,8 +655,8 @@
               <p class="hero-sub">Dinisenyo para bantayan ang dissolved oxygen at water temperature ng pond, mag-alerto agad kapag &lt; 0.50 mg/L, at mag-log ng datos sa Google Sheets kasama ang site weather forecast.</p>
             </div>
             <div class="hero-pillars">
-              <span class="pillar-chip">⚡ Live DO &amp; Temp</span>
-              <span class="pillar-chip">🚨 &lt; 0.50 mg/L Alert</span>
+              <span class="pillar-chip">💧 Live DO &amp; Temp</span>
+              <span class="pillar-chip">🌿 &lt; 0.50 mg/L Alert</span>
               <span class="pillar-chip">☁️ 15-Min Sheet Log</span>
             </div>
           </section>
@@ -1005,9 +1023,9 @@
       data: {
         labels: [],
         datasets: [
-          { label: "DO (mg/L)", data: [], borderColor: "#38bdf8", backgroundColor: "rgba(56, 189, 248, 0.15)", borderWidth: 2, tension: 0.25, pointRadius: 2.5, yAxisID: "yDo" },
-          { label: "0.50 Threshold", data: [], borderColor: "#ef4444", borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, fill: false, yAxisID: "yDo" },
-          { label: "Temp (°C)", data: [], borderColor: "#fbbf24", backgroundColor: "rgba(251, 191, 36, 0.12)", borderWidth: 2, tension: 0.25, pointRadius: 2.5, yAxisID: "yTemp" }
+          { label: "DO (mg/L)", data: [], borderColor: "#0284c7", backgroundColor: "rgba(2, 132, 199, 0.14)", borderWidth: 2, tension: 0.25, pointRadius: 2.5, yAxisID: "yDo" },
+          { label: "0.50 Threshold", data: [], borderColor: "#dc2626", borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, fill: false, yAxisID: "yDo" },
+          { label: "Temp (°C)", data: [], borderColor: "#16a34a", backgroundColor: "rgba(22, 163, 74, 0.12)", borderWidth: 2, tension: 0.25, pointRadius: 2.5, yAxisID: "yTemp" }
         ]
       },
       options: {
@@ -1016,7 +1034,7 @@
         animation: false,
         interaction: { mode: "index", intersect: false },
         plugins: {
-          legend: { labels: { color: "#cbd5e1", boxWidth: 12, font: { size: 11 } } },
+          legend: { labels: { color: "#334155", boxWidth: 12, font: { size: 11 } } },
           tooltip: {
             callbacks: {
               title: (items) => {
@@ -1050,9 +1068,9 @@
           }
         },
         scales: {
-          x: { ticks: { color: "#94a3b8", maxTicksLimit: 6, font: { size: 10 } }, grid: { color: "rgba(148, 163, 184, 0.12)" } },
-          yDo: { type: "linear", position: "left", beginAtZero: true, title: { display: true, text: "DO (mg/L)", color: "#38bdf8", font: { size: 11 } }, ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { color: "rgba(148, 163, 184, 0.12)" } },
-          yTemp: { type: "linear", position: "right", display: true, title: { display: true, text: "Temp (°C)", color: "#fbbf24", font: { size: 11 } }, ticks: { color: "#fbbf24", font: { size: 10 } }, grid: { drawOnChartArea: false } }
+          x: { ticks: { color: "#64748b", maxTicksLimit: 6, font: { size: 10 } }, grid: { color: "rgba(148, 163, 184, 0.2)" } },
+          yDo: { type: "linear", position: "left", beginAtZero: true, title: { display: true, text: "DO (mg/L)", color: "#0284c7", font: { size: 11 } }, ticks: { color: "#64748b", font: { size: 10 } }, grid: { color: "rgba(148, 163, 184, 0.2)" } },
+          yTemp: { type: "linear", position: "right", display: true, title: { display: true, text: "Temp (°C)", color: "#16a34a", font: { size: 11 } }, ticks: { color: "#16a34a", font: { size: 10 } }, grid: { drawOnChartArea: false } }
         }
       }
     });
