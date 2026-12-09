@@ -1,4 +1,4 @@
-const MAINTENANCE_MODE = true;
+const MAINTENANCE_MODE = false;
 const MAINTENANCE_MESSAGE =
   "Naka-pause muna ang live serial telemetry ng Lutron DO-5510 dahil sira ang MAX3232 (HW-044) module. Hinihintay na ang pamalit.";
 
