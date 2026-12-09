@@ -16,7 +16,14 @@ function applyMaintenanceState() {
       badge.className = "badge maint";
     }
     if (fresh) fresh.textContent = "Maintenance";
-  } else if (banner) {
-    banner.style.display = "none";
+  } else {
+    if (banner) banner.style.display = "none";
+    if (badge && badge.textContent === "Under Maintenance") {
+      badge.textContent = "Connecting...";
+      badge.className = "badge";
+    }
+    if (fresh && fresh.textContent === "Maintenance") {
+      fresh.textContent = "Waiting...";
+    }
   }
 }
