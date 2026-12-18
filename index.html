@@ -608,6 +608,7 @@
     const DEFAULT_POND = "DEV - ATB";
     const DO_THRESHOLD = 0.50;
     const ALERT_COOLDOWN_MS = 60000;
+    const CACHE_MAX_AGE_MS = 86400000;
     const POND_KEY = "do5510_pond_v2";
     const CACHE_KEY = "do5510_rows_v2";
 
@@ -641,12 +642,16 @@
     function loadCache() {
       try {
         const d = JSON.parse(localStorage.getItem(CACHE_KEY) || "[]");
-        return Array.isArray(d) ? d : [];
+        if (!Array.isArray(d)) return [];
+        const cutoff = Date.now() - CACHE_MAX_AGE_MS;
+        return d.filter(r => r && Number.isFinite(r.t) && r.t >= cutoff);
       } catch { return []; }
     }
 
     function saveCache() {
-      localStorage.setItem(CACHE_KEY, JSON.stringify(rowsCache.slice(-3000)));
+      const cutoff = Date.now() - CACHE_MAX_AGE_MS;
+      rowsCache = rowsCache.filter(r => r && Number.isFinite(r.t) && r.t >= cutoff).slice(-3000);
+      localStorage.setItem(CACHE_KEY, JSON.stringify(rowsCache));
     }
 
     function numOrNull(v) {
@@ -662,8 +667,8 @@
       return Number.isFinite(ms) ? ms : Date.parse(String(raw));
     }
 
-    function mergeRows(incoming) {
-      const map = new Map(rowsCache.map(r => [`${r.t}|${r.pond.toLowerCase()}`, r]));
+    function normalizeRows(incoming) {
+      const normalized = [];
       for (const r of incoming) {
         if (!r || typeof r !== "object") continue;
         const t = parseTs(r.timestamp ?? r.Timestamp ?? r.time);
@@ -672,7 +677,20 @@
         const pond = String(r.pond ?? r.Pond ?? DEFAULT_POND).trim() || DEFAULT_POND;
         const status = String(r.status ?? r.Status ?? "").trim();
         if (!Number.isFinite(t) || (d === null && temp === null)) continue;
-        map.set(`${t}|${pond.toLowerCase()}`, { t, do: d, temp, pond, status });
+        normalized.push({ t, do: d, temp, pond, status });
+      }
+      return normalized;
+    }
+
+    function mergeRows(incoming, replaceScopedPond = false) {
+      const fresh = normalizeRows(incoming);
+      const base = replaceScopedPond && filterByPond
+        ? rowsCache.filter(r => r.pond.toLowerCase() !== activePond.toLowerCase())
+        : rowsCache;
+
+      const map = new Map(base.map(r => [`${r.t}|${r.pond.toLowerCase()}`, r]));
+      for (const r of fresh) {
+        map.set(`${r.t}|${r.pond.toLowerCase()}`, r);
       }
       rowsCache = Array.from(map.values()).sort((a, b) => a.t - b.t).slice(-3000);
       saveCache();
@@ -757,6 +775,12 @@
         if (latest.temp !== null) tempValEl.textContent = latest.temp.toFixed(1);
         statusText.textContent = latest.status || "OK";
         tsValEl.textContent = new Date(latest.t).toLocaleTimeString();
+      } else {
+        doValEl.textContent = "--";
+        tempValEl.textContent = "--";
+        statusText.textContent = "--";
+        tsValEl.textContent = "--";
+        if (!testAlertTimer) clearAlertUi();
       }
 
       const cutoff = Date.now() - windowMs;
@@ -793,7 +817,7 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         const rows = Array.isArray(data) ? data : Array.isArray(data?.rows) ? data.rows : data?.latest ? [data.latest] : [];
-        if (rows.length) mergeRows(rows);
+        if (rows.length) mergeRows(rows, filterByPond);
 
         liveDot.className = "live-dot ok";
         connText.textContent = "Live Sheet";
@@ -863,6 +887,8 @@
       activePond = (pondInput.value || DEFAULT_POND).trim() || DEFAULT_POND;
       localStorage.setItem(POND_KEY, activePond);
       pondBadge.textContent = `Pond: ${activePond}`;
+      clearTimeout(testAlertTimer);
+      testAlertTimer = null;
       pollSheet();
     });
 
@@ -895,9 +921,13 @@
     });
 
     document.getElementById("clearCacheBtn").addEventListener("click", () => {
+      clearTimeout(testAlertTimer);
+      testAlertTimer = null;
       rowsCache = [];
       saveCache();
+      clearAlertUi();
       render();
+      pollSheet();
     });
 
     const note = msg => { noteBanner.textContent = msg; noteBanner.style.display = "block"; };
