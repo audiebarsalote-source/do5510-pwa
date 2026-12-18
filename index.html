@@ -869,26 +869,12 @@
     document.getElementById("pollNowBtn").addEventListener("click", pollSheet);
     document.getElementById("weatherBtn").addEventListener("click", fetchWeather);
 
-            document.getElementById("testAlertBtn").addEventListener("click", async () => {
-      if ("Notification" in window && Notification.permission === "default") {
-        await Notification.requestPermission().catch(() => {});
-      }
-      clearTimeout(testAlertTimer);
-      applyAlertUi(0.32, activePond, true);
-      testAlertTimer = setTimeout(() => {
-        testAlertTimer = null;
-        render();
-      }, 8000);
-    });
-
-
     document.getElementById("testAlertBtn").addEventListener("click", async () => {
       if ("Notification" in window && Notification.permission === "default") {
         await Notification.requestPermission().catch(() => {});
       }
       clearTimeout(testAlertTimer);
       applyAlertUi(0.32, activePond, true);
-      sendTestAlertEmail(activePond, 0.32);
       testAlertTimer = setTimeout(() => {
         testAlertTimer = null;
         render();
@@ -944,7 +930,7 @@
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {});
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
       });
     }
 
@@ -952,7 +938,6 @@
     pollSheet();
     fetchWeather();
     setInterval(pollSheet, POLL_MS);
-    setInterval(fetchWeather, 900000);
   </script>
 </body>
 </html>
