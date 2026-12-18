@@ -681,7 +681,7 @@
             <div>
               <div class="hero-kicker">Aquaculture Water Quality &amp; Telemetry System</div>
               <h1 class="hero-headline">Real-Time DO Monitoring, Low-Oxygen Alerts &amp; Automated 15-Min Sheet Logging</h1>
-              <p class="hero-sub">Dinisenyo para bantayan ang dissolved oxygen at water temperature ng pond, mag-alerto agad kapag &lt; 0.50 mg/L, at mag-log ng datos sa Google Sheets kasama ang site weather forecast.</p>
+              <p class="hero-sub">Designed to monitor the pond's dissolved oxygen and water temperature, provide immediate alerts when levels fall below 0.50 mg/L, and log data to Google Sheets along with the site's weather forecast.</p>
             </div>
             <div class="hero-pillars">
               <span class="pillar-chip">💧 Live DO &amp; Temp</span>
@@ -692,7 +692,7 @@
 
           <div id="maintenanceBanner" class="maintenance-banner" role="status">
             <strong>System Status Note:</strong>
-            <span id="maintenanceText">Aktibo ang live serial telemetry ng Lutron DO-5510.</span>
+            <span id="maintenanceText">On Maintainance</span>
           </div>
 
           <div id="alertBanner" class="alert-banner">
@@ -710,7 +710,7 @@
                   <span id="doVal" class="value">--</span>
                   <span id="doUnit" class="unit">mg/L</span>
                 </div>
-                <div class="tile-desc">Kritikal na oxygen level para sa kaligtasan ng isda/crabs.</div>
+                <div class="tile-desc">Critical oxygen level for the survival of fish/crabs.</div>
                 <div class="tile-footer">
                   <span>Alert: &lt; 0.50 mg/L</span>
                   <span>CH-01</span>
@@ -726,7 +726,7 @@
                   <span id="tempVal" class="value">--</span>
                   <span id="tempUnit" class="unit">°C</span>
                 </div>
-                <div class="tile-desc">Sumusukat sa init ng tubig na nakakaapekto sa DO solubility.</div>
+                <div class="tile-desc">Measures the water temperature, which affects DO solubility.</div>
                 <div class="tile-footer">
                   <span>Lutron DO-5510</span>
                   <span>CH-02</span>
@@ -742,7 +742,7 @@
                   <span id="freshVal" class="value" style="font-size: 1.3rem;">Connecting...</span>
                   <span class="unit">MQTT/Sheet</span>
                 </div>
-                <div class="tile-desc">Nagpapadala ng live reading at nagla-log sa Google Sheets.</div>
+                <div class="tile-desc">Sends live readings and logs them to Google Sheets.</div>
                 <div class="tile-footer">
                   <span>Status: <span id="connBadge" class="badge">Connecting</span></span>
                 </div>
@@ -831,7 +831,7 @@
                   <span id="phVal" class="value">--</span>
                   <span id="phUnit" class="unit">pH</span>
                 </div>
-                <div class="tile-desc">Susukat sa kaasiman o pagka-alkaline ng tubig sa pond.</div>
+                <div class="tile-desc">Will measure the acidity or alkalinity of the water in the pond.</div>
                 <div class="tile-footer">
                   <span>Planned: 7.5 – 8.5 pH</span>
                   <span>CH-03</span>
@@ -847,7 +847,7 @@
                   <span id="salinityVal" class="value">--</span>
                   <span id="salinityUnit" class="unit">ppt</span>
                 </div>
-                <div class="tile-desc">Susukat sa alat ng tubig para sa hatchery at brackish ponds.</div>
+                <div class="tile-desc">Will measure the salinity of water for hatcheries and brackish ponds.</div>
                 <div class="tile-footer">
                   <span>Planned: 15 – 25 ppt</span>
                   <span>CH-04</span>
@@ -861,8 +861,8 @@
                 <span class="soon-badge">Soon to be develop</span>
               </div>
               <ul class="log-list">
-                <li><strong>CH-03 (pH Sensor):</strong> Idadagdag para sa tuloy-tuloy na pH monitoring na may temperature compensation.</li>
-                <li><strong>CH-04 (Salinity Sensor):</strong> Idadagdag para sa salinity tracking at sabay na i-lo-log sa Google Sheets.</li>
+                <li><strong>CH-03 (pH Sensor):</strong>  To be added for continuous pH monitoring with temperature compensation.</li>
+                <li><strong>CH-04 (Salinity Sensor):</strong> Will be added for salinity tracking and simultaneously logged to Google Sheets.</li>
               </ul>
             </div>
           </div>
@@ -915,10 +915,10 @@
                 <span class="badge online">MAX3232 Active</span>
               </div>
               <ul class="log-list">
-                <li><strong>Real-Time DO &amp; Temp + Google Sheets:</strong> Napagana ang real-time reading ng DO at temperature at naisave sa Google Sheets at telemetry logs.</li>
-                <li><strong>Installable App &amp; Remote Access:</strong> Puwedeng i-install sa PC at cellphone at mabuksan online kahit may connection block issues.</li>
-                <li><strong>Weather Forecast &amp; Low DO Alert:</strong> May weather forecast sa dashboard at email alert kapag bumaba ang DO sa mas mababa sa 0.50 mg/L.</li>
-                <li><strong>Hardware &amp; MAX3232 Update:</strong> Na-verify ang 9V DC adapter (9.33V) at plywood enclosure layout; napalitan na ang sira na MAX3232 module at aktibo na muli ang live serial telemetry.</li>
+                <li><strong>Real-Time DO &amp; Temp + Google Sheets:</strong> Real-time reading of DO and temperature was enabled and saved to Google Sheets and telemetry logs.</li>
+                <li><strong>Installable App &amp; Remote Access:</strong> It can be installed on PCs and mobile phones and accessed online, even if there are connection-blocking issues.</li>
+                <li><strong>Weather Forecast &amp; Low DO Alert:</strong> There is a weather forecast on the dashboard and an email alert if the DO drops below 0.50 mg/L.</li>
+                <li><strong>Hardware &amp; MAX3232 Update:</strong> The 9V DC adapter (9.33V) and the plywood enclosure layout have been verified; the faulty MAX3232 module has been replaced, and live serial telemetry is active once again.</li>
               </ul>
             </div>
           </div>
@@ -998,9 +998,9 @@
 
   <!-- 2. maintenance.js -->
   <script>
-    const MAINTENANCE_MODE = false;
+    const MAINTENANCE_MODE = True;
     const MAINTENANCE_MESSAGE =
-      "Aktibo na ang live serial telemetry ng Lutron DO-5510 sa pamamagitan ng MAX3232 at ESP32.";
+      "Ongoing maintenance";
 
     function applyMaintenanceState() {
       const banner = document.getElementById("maintenanceBanner");
