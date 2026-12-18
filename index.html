@@ -869,18 +869,18 @@
     document.getElementById("pollNowBtn").addEventListener("click", pollSheet);
     document.getElementById("weatherBtn").addEventListener("click", fetchWeather);
 
-        async function sendTestAlertEmail(pond, doNum) {
-      try {
-        await fetch(WEB_APP_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "test_alert", pond: pond, do: doNum })
-        });
-      } catch (err) {
-        console.warn("Test email failed:", err);
+            document.getElementById("testAlertBtn").addEventListener("click", async () => {
+      if ("Notification" in window && Notification.permission === "default") {
+        await Notification.requestPermission().catch(() => {});
       }
-    }
+      clearTimeout(testAlertTimer);
+      applyAlertUi(0.32, activePond, true);
+      testAlertTimer = setTimeout(() => {
+        testAlertTimer = null;
+        render();
+      }, 8000);
+    });
+
 
     document.getElementById("testAlertBtn").addEventListener("click", async () => {
       if ("Notification" in window && Notification.permission === "default") {
