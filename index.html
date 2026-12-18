@@ -12,23 +12,22 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --outer-bg: #eef7fa;
-      --bezel: #ffffff;
-      --panel-bg: #f8fbfc;
-      --tile-bg: #ffffff;
-      --tile-soft: #eff8fb;
-      --tile-border: #cfe8f0;
-      --header-grad: linear-gradient(90deg, #0e7490 0%, #06b6d4 58%, #16a34a 100%);
+      --bg: #e9f2f6;
+      --surface: #ffffff;
+      --surface-2: #f4f9fb;
+      --border: #cfe0e8;
       --text: #0f172a;
-      --muted: #475569;
-      --aqua: #0891b2;
-      --aqua-bright: #06b6d4;
-      --aqua-soft: #cffafe;
-      --green: #16a34a;
+      --muted: #526375;
+      --cyan: #0891b2;
+      --cyan-bright: #06b6d4;
+      --cyan-soft: #e0f7fa;
+      --green: #15803d;
       --green-soft: #dcfce7;
-      --warn: #b45309;
-      --warn-soft: #fef3c7;
-      --danger: #dc2626;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --header: linear-gradient(100deg, #0b5d76 0%, #0891b2 55%, #0f9d58 100%);
     }
 
     *, *::before, *::after {
@@ -38,194 +37,324 @@
 
     body {
       margin: 0;
-      padding: 14px;
+      padding: 16px;
       background:
-        radial-gradient(circle at 15% 10%, rgba(6, 182, 212, 0.14), transparent 42%),
-        radial-gradient(circle at 85% 15%, rgba(22, 163, 74, 0.10), transparent 40%),
-        var(--outer-bg);
+        radial-gradient(circle at 12% 8%, rgba(6, 182, 212, 0.16), transparent 40%),
+        radial-gradient(circle at 88% 12%, rgba(15, 157, 88, 0.12), transparent 38%),
+        var(--bg);
       color: var(--text);
+      min-height: 100vh;
       display: flex;
       justify-content: center;
-      min-height: 100vh;
     }
 
-    .hmi-bezel {
+    .app-shell {
       width: 100%;
-      max-width: 960px;
-      background: var(--bezel);
-      border: 1px solid #cbd5e1;
-      border-radius: 16px;
-      padding: 12px;
-      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
-    }
-
-    .hmi-screen {
-      background: var(--panel-bg);
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
+      max-width: 1020px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
       overflow: hidden;
+      box-shadow: 0 18px 44px rgba(15, 23, 42, 0.1);
       display: flex;
       flex-direction: column;
     }
 
-    .hmi-topbar {
-      background: var(--header-grad);
-      padding: 10px 14px;
+    .topbar {
+      background: var(--header);
+      color: #ffffff;
+      padding: 12px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      border-bottom: 1px solid #a5f3fc;
       flex-wrap: wrap;
     }
 
-    .hmi-nav-icons { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
 
-    .hmi-tab-btn {
-      background: rgba(255, 255, 255, 0.18);
-      border: 1px solid rgba(255, 255, 255, 0.45);
+    .tab-btn {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.42);
       color: #ffffff;
-      border-radius: 6px;
-      padding: 7px 11px;
-      font-size: 0.8rem;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
     }
 
-    .hmi-tab-btn.active, .hmi-tab-btn:hover {
+    .tab-btn.active,
+    .tab-btn:hover {
       background: #ffffff;
-      color: #0e7490;
+      color: #0b5d76;
     }
 
-    .pond-pill {
-      padding: 4px 10px;
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: #ffffff;
+      color: #0b5d76;
       border-radius: 999px;
+      padding: 4px 11px;
       font-size: 0.78rem;
-      font-weight: 700;
-      background: #ffffff;
-      color: #0e7490;
+      font-weight: 800;
     }
 
-    .hmi-body { display: grid; grid-template-columns: 1fr 76px; min-height: 540px; }
-    .hmi-main { padding: 14px; display: flex; flex-direction: column; gap: 12px; border-right: 1px solid #e2e8f0; min-width: 0; }
+    .live-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
 
-    .system-hero {
-      background: linear-gradient(120deg, #ffffff 0%, #ecfeff 62%, #f0fdf4 100%);
+    .live-dot i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fbbf24;
+      display: inline-block;
+    }
+
+    .live-dot.ok i { background: #4ade80; }
+    .live-dot.err i { background: #f87171; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      flex: 1;
+      min-height: 580px;
+    }
+
+    .main-col {
+      padding: 16px;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .side-col {
+      padding: 14px;
+      background: #f8fbfc;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hero {
+      background: linear-gradient(125deg, #ffffff 0%, #ecfeff 65%, #f0fdf4 100%);
       border: 1px solid #bae6fd;
-      border-left: 4px solid var(--aqua-bright);
-      border-radius: 8px;
+      border-left: 4px solid var(--cyan-bright);
+      border-radius: 12px;
       padding: 12px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
-    .hero-kicker { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: var(--aqua); }
-    .hero-headline { margin: 2px 0 4px; font-size: 1.04rem; font-weight: 800; }
-    .hero-sub { margin: 0; font-size: 0.8rem; color: var(--muted); }
-    .hero-pillars { display: flex; gap: 6px; flex-wrap: wrap; }
-    .pillar-chip { background: #ffffff; border: 1px solid #a5f3fc; border-radius: 6px; padding: 6px 9px; font-size: 0.72rem; font-weight: 700; color: #0e7490; }
-
-    .tab-pane { display: none; flex-direction: column; gap: 12px; }
-    .tab-pane.active { display: flex; }
-
-    .hmi-rail { background: #f1f5f9; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; }
-    .rail-group { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
-
-    .rail-slot {
-      width: 58px;
-      height: 46px;
-      border-radius: 6px;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.64rem;
-      font-weight: 700;
-      color: var(--muted);
-      text-align: center;
-      text-decoration: none;
-      cursor: pointer;
+    .hero h1 {
+      margin: 2px 0 3px;
+      font-size: 1.05rem;
+      font-weight: 800;
     }
-    .rail-slot.ok { border-color: #86efac; background: #f0fdf4; color: #15803d; }
-    .rail-slot.paused { border-color: #fde68a; background: #fffbeb; color: #b45309; }
 
-    .status-banner {
-      display: none;
-      background: var(--warn-soft);
-      border: 1px solid #fcd34d;
-      border-left: 4px solid #d97706;
-      color: #78350f;
-      padding: 9px 12px;
-      border-radius: 6px;
-      font-size: 0.82rem;
+    .hero p {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .hero-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      background: #ffffff;
+      border: 1px solid #a5f3fc;
+      color: #0e7490;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 0.72rem;
+      font-weight: 700;
     }
 
     .alert-banner {
       display: none;
-      background: var(--danger);
+      background: var(--red);
       color: #ffffff;
-      padding: 9px 12px;
-      border-radius: 6px;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
       font-weight: 800;
-      font-size: 0.86rem;
       text-align: center;
+      letter-spacing: 0.3px;
     }
 
-    .hmi-tile-row-primary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .hmi-tile-row-two { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .hmi-tile-row-secondary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .note-banner {
+      display: none;
+      background: var(--amber-soft);
+      border: 1px solid #fcd34d;
+      border-left: 4px solid #d97706;
+      color: #78350f;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.8rem;
+    }
 
-    .hmi-tile {
-      background: var(--tile-bg);
-      border: 1px solid var(--tile-border);
-      border-top: 3px solid var(--aqua-bright);
-      border-radius: 8px;
+    .tab-pane { display: none; flex-direction: column; gap: 12px; }
+    .tab-pane.active { display: flex; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--cyan-bright);
+      border-radius: 12px;
       padding: 12px;
       display: flex;
       flex-direction: column;
       gap: 8px;
       min-width: 0;
     }
-    .hmi-tile.temp-tile { border-top-color: var(--green); }
-    .hmi-tile.status-tile { border-top-color: var(--aqua); }
-    .hmi-tile.alert { border-color: var(--danger); border-top-color: var(--danger); background: #fef2f2; }
 
-    .tile-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem; text-transform: uppercase; font-weight: 800; color: #334155; }
-    .tile-led { width: 9px; height: 9px; border-radius: 2px; background: var(--green); }
-    .tile-led.warn { background: #f59e0b; }
+    .kpi-card.temp { border-top-color: var(--green); }
+    .kpi-card.meta { border-top-color: var(--cyan); }
+    .kpi-card.alert {
+      border-color: var(--red);
+      border-top-color: var(--red);
+      background: var(--red-soft);
+    }
 
-    .tile-readout {
+    .kpi-top {
       display: flex;
-      align-items: baseline;
       justify-content: space-between;
-      background: var(--tile-soft);
-      border: 1px solid #d7eef5;
-      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #334155;
+    }
+
+    .kpi-box {
+      background: var(--surface-2);
+      border: 1px solid #dcebf2;
+      border-radius: 9px;
       padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
       gap: 8px;
     }
-    .value { font-size: 2.1rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
-    .unit { font-size: 0.85rem; font-weight: 700; color: var(--aqua); flex-shrink: 0; }
-    .tile-desc { font-size: 0.75rem; color: var(--muted); }
-    .tile-footer { font-size: 0.74rem; color: #334155; display: flex; justify-content: space-between; padding-top: 4px; border-top: 1px solid #edf2f7; }
 
-    .badge { padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; background: #e2e8f0; }
-    .badge.online { background: var(--green-soft); color: #15803d; border: 1px solid #86efac; }
-    .badge.offline { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+    .kpi-val {
+      font-size: 2rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
 
-    .sub-tile { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
-    .sub-tile .w-title { font-size: 0.7rem; text-transform: uppercase; color: var(--muted); font-weight: 700; }
-    .sub-tile .w-val { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 4px; }
-    .sub-tile .w-sub { font-size: 0.72rem; color: var(--aqua); margin-top: 3px; }
+    .kpi-card.alert .kpi-val { color: #b91c1c; }
 
-    .control-strip {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
+    .kpi-unit {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .kpi-foot {
+      font-size: 0.74rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #1e293b;
+    }
+
+    .btn-row { display: flex; gap: 5px; flex-wrap: wrap; }
+
+    .btn {
+      padding: 6px 10px;
       border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .btn:hover { background: #ecfeff; border-color: #67e8f9; }
+    .btn.active { background: var(--cyan); border-color: var(--cyan); color: #ffffff; }
+    .btn.warn { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+
+    .chart-wrap {
+      position: relative;
+      height: 245px;
+      width: 100%;
+      background: #f8fbfc;
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+      padding: 6px;
+    }
+
+    .status-line {
+      margin-top: 6px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .controls-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
       padding: 10px 12px;
       display: flex;
       justify-content: space-between;
@@ -233,275 +362,327 @@
       gap: 8px;
       flex-wrap: wrap;
     }
-    .pond-bar { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 240px; }
-    .pond-input { flex: 1; padding: 6px 10px; border-radius: 6px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 0.84rem; font-weight: 700; }
 
-    .hmi-panel { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; }
-    .chart-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
-    .panel-title { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; color: #1e293b; }
-    .chart-controls, .tf-bar { display: flex; gap: 5px; flex-wrap: wrap; }
-
-    .mini-btn, .tf-btn {
-      padding: 5px 9px;
-      font-size: 0.74rem;
-      font-weight: 700;
-      border-radius: 6px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: #334155;
-      cursor: pointer;
+    .pond-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 230px;
     }
-    .mini-btn.active-toggle, .tf-btn.active { background: #0891b2; border-color: #06b6d4; color: #ffffff; }
 
-    .chart-wrap { position: relative; height: 240px; width: 100%; background: #f8fbfc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px; }
-    .chart-status { font-size: 0.75rem; color: var(--muted); margin-top: 6px; }
+    .pond-input {
+      flex: 1;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
 
-    .weather-hourly { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
-    .hour-pill { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 6px; text-align: center; font-size: 0.74rem; }
+    .weather-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
 
-    .hmi-bottombar { background: #f1f5f9; border-top: 1px solid #e2e8f0; padding: 7px 14px; display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--muted); flex-wrap: wrap; gap: 6px; }
+    .weather-metric {
+      background: var(--surface-2);
+      border: 1px solid #dcebf2;
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+
+    .weather-metric .lbl { font-size: 0.69rem; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .weather-metric .val { font-size: 1.15rem; font-weight: 800; margin-top: 2px; }
+    .weather-metric .sub { font-size: 0.72rem; color: var(--cyan); }
+
+    .hourly-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+
+    .hour-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 6px;
+      text-align: center;
+      font-size: 0.74rem;
+    }
+
+    .rail-btn {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid #86efac;
+      background: #f0fdf4;
+      color: #15803d;
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-align: left;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .rail-btn.neutral {
+      border-color: var(--border);
+      background: #ffffff;
+      color: #0e7490;
+    }
+
+    .rail-btn.paused {
+      border-color: #fcd34d;
+      background: #fffbeb;
+      color: #b45309;
+    }
+
+    .footer {
+      background: #f1f5f9;
+      border-top: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
     #installBtn { display: none; }
 
-    @media (max-width: 760px) {
-      .hmi-body { grid-template-columns: 1fr; }
-      .hmi-rail { flex-direction: row; border-top: 1px solid #e2e8f0; padding: 8px; }
-      .rail-group { flex-direction: row; justify-content: center; }
-      .hmi-tile-row-primary, .hmi-tile-row-two { grid-template-columns: 1fr; }
-      .hmi-tile-row-secondary { grid-template-columns: repeat(2, 1fr); }
-      .weather-hourly { grid-template-columns: repeat(3, 1fr); }
+    @media (max-width: 860px) {
+      .workspace { grid-template-columns: 1fr; }
+      .main-col { border-right: none; border-bottom: 1px solid var(--border); }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .hourly-grid { grid-template-columns: repeat(3, 1fr); }
     }
   </style>
 </head>
 <body>
-  <div class="hmi-bezel">
-    <div class="hmi-screen">
-      <div class="hmi-topbar">
-        <div class="hmi-nav-icons" role="tablist">
-          <button type="button" class="hmi-tab-btn active" data-tab="tabTelemetry">📊 DO &amp; Temp</button>
-          <button type="button" class="hmi-tab-btn" data-tab="tabWaterQuality">🧪 pH &amp; Salinity</button>
-          <button type="button" class="hmi-tab-btn" data-tab="tabTrend">📈 Trend Chart</button>
-          <button type="button" class="hmi-tab-btn" data-tab="tabWeatherLog">🌦️ Weather &amp; Log</button>
-        </div>
-        <span id="pondBadge" class="pond-pill">Pond: DEV - ATB</span>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="nav-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="tabTelemetry">DO &amp; Temp</button>
+        <button type="button" class="tab-btn" data-tab="tabTrend">Trend Chart</button>
+        <button type="button" class="tab-btn" data-tab="tabWeather">Weather &amp; Log</button>
+        <button type="button" class="tab-btn" data-tab="tabPlanned">pH &amp; Salinity</button>
       </div>
+      <div class="topbar-right">
+        <span id="pondBadge" class="pill">Pond: DEV - ATB</span>
+        <span id="liveDot" class="live-dot"><i></i><span id="connText">Syncing</span></span>
+      </div>
+    </header>
 
-      <div class="hmi-body">
-        <div class="hmi-main">
-          <section class="system-hero">
-            <div>
-              <div class="hero-kicker">Aquaculture Water Quality &amp; Telemetry System</div>
-              <h1 class="hero-headline">Live Google Sheet DO Monitoring &amp; Low-Oxygen Alerts</h1>
-              <p class="hero-sub">ESP32 → Google Sheets → Apps Script JSON polling → GitHub Pages (MQTT removed).</p>
-            </div>
-            <div class="hero-pillars">
-              <span class="pillar-chip">💧 Live Sheet Feed</span>
-              <span class="pillar-chip">🌿 &lt; 0.50 mg/L Alert</span>
-              <span class="pillar-chip">☁️ 5s Live Poll</span>
-            </div>
-          </section>
+    <div class="workspace">
+      <main class="main-col">
+        <section class="hero">
+          <div>
+            <h1>Lutron DO-5510 Telemetry Monitor</h1>
+            <p>ESP32 → Google Apps Script (<code>doPost</code>) → Google Sheets → <code>doGet</code> Live Poll (Alabel, PH)</p>
+          </div>
+          <div class="hero-tags">
+            <span class="tag">Live Sheet Poll</span>
+            <span class="tag">&lt; 0.50 mg/L Alert</span>
+            <span class="tag">Open-Meteo</span>
+          </div>
+        </section>
 
-          <div id="statusBanner" class="status-banner"></div>
-          <div id="alertBanner" class="alert-banner">[DEV - ATB] LOW DISSOLVED OXYGEN ALERT (&lt; 0.50 mg/L)</div>
+        <div id="alertBanner" class="alert-banner">[DEV - ATB] LOW DISSOLVED OXYGEN ALERT (&lt; 0.50 mg/L)</div>
+        <div id="noteBanner" class="note-banner"></div>
 
-          <div id="tabTelemetry" class="tab-pane active">
-            <div class="hmi-tile-row-primary">
-              <div id="doCard" class="hmi-tile">
-                <div class="tile-header"><span>Dissolved Oxygen</span><span class="tile-led"></span></div>
-                <div class="tile-readout"><span id="doVal" class="value">--</span><span class="unit">mg/L</span></div>
-                <div class="tile-desc">Critical oxygen level for fish/crabs.</div>
-                <div class="tile-footer"><span>Alert: &lt; 0.50 mg/L</span><span>CH-01</span></div>
-              </div>
-
-              <div class="hmi-tile temp-tile">
-                <div class="tile-header"><span>Water Temperature</span><span class="tile-led"></span></div>
-                <div class="tile-readout"><span id="tempVal" class="value">--</span><span class="unit">°C</span></div>
-                <div class="tile-desc">Lutron DO-5510 temperature reading.</div>
-                <div class="tile-footer"><span>Lutron DO-5510</span><span>CH-02</span></div>
-              </div>
-
-              <div class="hmi-tile status-tile">
-                <div class="tile-header"><span>Telemetry &amp; Logging</span><span id="syncLed" class="tile-led warn"></span></div>
-                <div class="tile-readout"><span id="freshVal" class="value" style="font-size:1.2rem;">Polling...</span><span class="unit">Google Sheet</span></div>
-                <div class="tile-desc">Live fetch from Apps Script Web App.</div>
-                <div class="tile-footer"><span>Status: <span id="connBadge" class="badge">Syncing</span></span></div>
-              </div>
+        <section id="tabTelemetry" class="tab-pane active">
+          <div class="kpi-grid">
+            <div id="doCard" class="kpi-card">
+              <div class="kpi-top"><span>Dissolved Oxygen</span><span>CH-01</span></div>
+              <div class="kpi-box"><span id="doVal" class="kpi-val">--</span><span class="kpi-unit">mg/L</span></div>
+              <div class="kpi-foot"><span>Alert: &lt; 0.50 mg/L</span><span id="statusText">--</span></div>
             </div>
 
-            <div class="hmi-panel">
-              <div class="chart-header">
-                <span class="panel-title">DO &amp; Temperature Live Graph</span>
-                <div class="chart-controls">
-                  <button type="button" class="tf-btn" data-tf="1m" data-ms="60000">1m</button>
-                  <button type="button" class="tf-btn active" data-tf="5m" data-ms="300000">5m</button>
-                  <button type="button" class="tf-btn" data-tf="15m" data-ms="900000">15m</button>
-                  <button type="button" class="tf-btn" data-tf="1h" data-ms="3600000">1hr</button>
-                  <button type="button" class="tf-btn" data-tf="1d" data-ms="86400000">1day</button>
-                  <button type="button" class="mini-btn" data-open-tab="tabTrend">Full Trend Tab</button>
-                </div>
-              </div>
-              <div class="chart-wrap"><canvas id="doTempTabChart"></canvas></div>
-              <div id="doTempChartStatus" class="chart-status">Waiting for Google Sheet rows...</div>
+            <div class="kpi-card temp">
+              <div class="kpi-top"><span>Water Temperature</span><span>CH-02</span></div>
+              <div class="kpi-box"><span id="tempVal" class="kpi-val">--</span><span class="kpi-unit">°C</span></div>
+              <div class="kpi-foot"><span>Lutron DO-5510</span><span>Live</span></div>
             </div>
 
-            <div class="control-strip">
-              <div class="pond-bar">
-                <label for="pondInput">Active Pond:</label>
-                <input id="pondInput" class="pond-input" type="text" maxlength="40" value="DEV - ATB" />
-                <button id="savePondBtn" type="button" class="mini-btn">Save Pond</button>
-              </div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button id="installBtn" type="button" class="mini-btn active-toggle">Install App</button>
-                <button id="syncNowBtn" type="button" class="mini-btn">Poll Now</button>
-                <button id="refreshWeatherBtn" type="button" class="mini-btn">Refresh Weather</button>
-              </div>
-            </div>
-
-            <div class="hmi-tile-row-secondary">
-              <div class="sub-tile"><div class="w-title">Air Temp (Alabel)</div><div id="wAirTemp" class="w-val">-- °C</div><div id="weatherCond" class="w-sub">Loading...</div></div>
-              <div class="sub-tile"><div class="w-title">Rain Chance</div><div id="wRainProb" class="w-val">-- %</div><div class="w-sub">Site Forecast</div></div>
-              <div class="sub-tile"><div class="w-title">Wind Speed</div><div id="wWind" class="w-val">-- km/h</div><div class="w-sub">Surface Mix</div></div>
-              <div class="sub-tile"><div class="w-title">Last Sheet Row</div><div id="tsVal" class="w-val" style="font-size:0.9rem;">--</div><div class="w-sub">Live Timestamp</div></div>
+            <div class="kpi-card meta">
+              <div class="kpi-top"><span>Sheet Feed</span><span>5s Poll</span></div>
+              <div class="kpi-box"><span id="feedState" class="kpi-val" style="font-size:1.2rem;">Polling...</span><span class="kpi-unit">JSON</span></div>
+              <div class="kpi-foot"><span>Last row:</span><span id="tsVal">--</span></div>
             </div>
           </div>
 
-          <div id="tabWaterQuality" class="tab-pane">
-            <div class="hmi-panel">
-              <div class="chart-header"><span class="panel-title">pH &amp; Salinity</span><span class="badge">Soon to be develop</span></div>
-              <div class="hmi-tile-row-two">
-                <div class="hmi-tile"><div class="tile-header"><span>pH Level</span></div><div class="tile-readout"><span class="value">--</span><span class="unit">pH</span></div><div class="tile-desc">CH-03 planned.</div></div>
-                <div class="hmi-tile"><div class="tile-header"><span>Salinity</span></div><div class="tile-readout"><span class="value">--</span><span class="unit">ppt</span></div><div class="tile-desc">CH-04 planned.</div></div>
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Live DO &amp; Temperature Graph</span>
+              <div class="btn-row">
+                <button type="button" class="btn tf-btn" data-ms="60000">1m</button>
+                <button type="button" class="btn tf-btn active" data-ms="300000">5m</button>
+                <button type="button" class="btn tf-btn" data-ms="900000">15m</button>
+                <button type="button" class="btn tf-btn" data-ms="3600000">1hr</button>
+                <button type="button" class="btn tf-btn" data-ms="86400000">1day</button>
               </div>
             </div>
+            <div class="chart-wrap"><canvas id="liveChart"></canvas></div>
+            <div id="liveChartStatus" class="status-line">Waiting for Google Sheet data...</div>
           </div>
 
-          <div id="tabTrend" class="tab-pane">
-            <div class="hmi-panel">
-              <div class="chart-header">
-                <span class="panel-title">Historical &amp; Live Sheet Trend</span>
-                <div class="chart-controls">
-                  <button id="filterPondBtn" type="button" class="mini-btn active-toggle">Pond Only</button>
-                  <button id="reloadHistoryBtn" type="button" class="mini-btn">Sync Sheet</button>
-                  <button id="toggleSeriesBtn" type="button" class="mini-btn">DO Only</button>
-                  <button id="clearChartBtn" type="button" class="mini-btn">Clear Cache</button>
-                </div>
+          <div class="controls-bar">
+            <div class="pond-group">
+              <label for="pondInput" style="font-size:0.76rem;font-weight:800;color:#0e7490;">Pond:</label>
+              <input id="pondInput" class="pond-input" type="text" value="DEV - ATB" maxlength="40" />
+              <button id="savePondBtn" type="button" class="btn active">Save</button>
+            </div>
+            <div class="btn-row">
+              <button id="installBtn" type="button" class="btn active">Install App</button>
+              <button id="pollNowBtn" type="button" class="btn">Poll Now</button>
+              <button id="weatherBtn" type="button" class="btn">Refresh Weather</button>
+              <button id="testAlertBtn" type="button" class="btn warn">Test Alert</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="tabTrend" class="tab-pane">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Trend &amp; 0.50 mg/L Threshold</span>
+              <div class="btn-row">
+                <button id="filterPondBtn" type="button" class="btn active">Pond Only</button>
+                <button id="toggleTempBtn" type="button" class="btn">Hide Temp</button>
+                <button id="clearCacheBtn" type="button" class="btn">Clear Cache</button>
               </div>
-              <div class="chart-wrap"><canvas id="telemetryChart"></canvas></div>
-              <div id="chartStatus" class="chart-status">Ready</div>
             </div>
+            <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+            <div id="trendStatus" class="status-line">Ready</div>
           </div>
+        </section>
 
-          <div id="tabWeatherLog" class="tab-pane">
-            <div class="hmi-panel">
-              <div class="chart-header"><span class="panel-title">Hourly Forecast (Alabel)</span></div>
-              <div id="weatherHourly" class="weather-hourly"></div>
-              <div id="weatherMeta" class="chart-status">Open-Meteo site context</div>
-            </div>
+        <section id="tabWeather" class="tab-pane">
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">Hourly Forecast — Alabel, PH</span></div>
+            <div id="hourlyGrid" class="hourly-grid"></div>
+            <div id="weatherMeta" class="status-line">Open-Meteo site context</div>
           </div>
+        </section>
+
+        <section id="tabPlanned" class="tab-pane">
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">pH &amp; Salinity (Planned)</span><span class="tag">Soon to be develop</span></div>
+            <p class="status-line">CH-03 pH and CH-04 Salinity channels are reserved for future hardware expansion.</p>
+          </div>
+        </section>
+      </main>
+
+      <aside class="side-col">
+        <div class="weather-card">
+          <div class="panel-title">Alabel Weather</div>
+          <div class="weather-metric"><div class="lbl">Air Temp</div><div id="wAir" class="val">-- °C</div><div id="wCond" class="sub">Loading...</div></div>
+          <div class="weather-metric"><div class="lbl">Rain Chance</div><div id="wRain" class="val">-- %</div><div class="sub">Next hour</div></div>
+          <div class="weather-metric"><div class="lbl">Wind Speed</div><div id="wWind" class="val">-- km/h</div><div class="sub">Surface mix</div></div>
         </div>
 
-        <aside class="hmi-rail">
-          <div class="rail-group">
-            <button type="button" id="railEspBtn" class="rail-slot ok">ESP32<br/>3.3V</button>
-            <button type="button" id="railMaxBtn" class="rail-slot ok">MAX<br/>OK</button>
-            <button type="button" id="railPwrBtn" class="rail-slot ok">PWR<br/>9.33V</button>
-            <a class="rail-slot" href="https://docs.google.com/spreadsheets/d/1k1Jd1wkjCyrihGUPXJHSIQZ5RcPOvEfpF4NF_dbYiY4/edit" target="_blank" rel="noopener">SHEET<br/>LOG</a>
-          </div>
-          <div class="rail-group">
-            <button type="button" id="railPauseBtn" class="rail-slot ok">LIVE<br/>5S</button>
-          </div>
-        </aside>
-      </div>
-
-      <div class="hmi-bottombar">
-        <span>GitHub Pages + Google Sheet Live Poll</span>
-        <span id="lastPollText">Poll: --</span>
-      </div>
+        <button type="button" id="railEsp" class="rail-btn">ESP32 3.3V — OK</button>
+        <button type="button" id="railMax" class="rail-btn">MAX3232 — OK</button>
+        <button type="button" id="railPwr" class="rail-btn">PWR 9.33V — OK</button>
+        <a class="rail-btn neutral" href="https://docs.google.com/spreadsheets/d/1k1Jd1wkjCyrihGUPXJHSIQZ5RcPOvEfpF4NF_dbYiY4/edit" target="_blank" rel="noopener">Open Sheet Log</a>
+        <button type="button" id="railPause" class="rail-btn">LIVE POLL: 5S</button>
+      </aside>
     </div>
+
+    <footer class="footer">
+      <span>DEV - ATB • Direct Google Sheet Polling</span>
+      <span id="lastPoll">Poll: --</span>
+    </footer>
   </div>
 
   <script>
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwOrKxF9nGEScan8JQkoAO-rBzu1eRop3ophcA7FvTqZayR4CcIHHKRZ-7_lOsn6gRX/exec";
-    const LIVE_POLL_MS = 5000;
+    const POLL_MS = 5000;
     const SITE_LAT = 6.1011;
     const SITE_LON = 125.2875;
-    const DEFAULT_POND_NAME = "DEV - ATB";
-    const POND_STORAGE_KEY = "do5510_active_pond_v1";
-    const POINTS_STORAGE_KEY = "do5510_points_v2";
-    const DO_ALERT_THRESHOLD = 0.50;
+    const DEFAULT_POND = "DEV - ATB";
+    const DO_THRESHOLD = 0.50;
     const ALERT_COOLDOWN_MS = 60000;
-    const MAX_STORED_POINTS = 5000;
+    const POND_KEY = "do5510_pond_v2";
+    const CACHE_KEY = "do5510_rows_v2";
 
-    const doVal = document.getElementById("doVal");
-    const tempVal = document.getElementById("tempVal");
-    const freshVal = document.getElementById("freshVal");
-    const connBadge = document.getElementById("connBadge");
-    const syncLed = document.getElementById("syncLed");
-    const tsVal = document.getElementById("tsVal");
+    let activePond = (localStorage.getItem(POND_KEY) || DEFAULT_POND).trim() || DEFAULT_POND;
+    let filterByPond = true;
+    let showTemp = true;
+    let windowMs = 300000;
+    let paused = false;
+    let busy = false;
+    let lastAlertAt = 0;
+    let testAlertTimer = null;
+    let rowsCache = loadCache();
+
+    const pondInput = document.getElementById("pondInput");
+    const pondBadge = document.getElementById("pondBadge");
+    const liveDot = document.getElementById("liveDot");
+    const connText = document.getElementById("connText");
+    const feedState = document.getElementById("feedState");
+    const doValEl = document.getElementById("doVal");
+    const tempValEl = document.getElementById("tempVal");
+    const statusText = document.getElementById("statusText");
+    const tsValEl = document.getElementById("tsVal");
     const doCard = document.getElementById("doCard");
     const alertBanner = document.getElementById("alertBanner");
-    const statusBanner = document.getElementById("statusBanner");
-    const pondBadge = document.getElementById("pondBadge");
-    const pondInput = document.getElementById("pondInput");
-    const lastPollText = document.getElementById("lastPollText");
-    const railPauseBtn = document.getElementById("railPauseBtn");
-
-    let activePond = (localStorage.getItem(POND_STORAGE_KEY) || DEFAULT_POND_NAME).trim() || DEFAULT_POND_NAME;
-    let filterByPond = true;
-    let showTempSeries = true;
-    let currentWindowMs = 300000;
-    let pollingPaused = false;
-    let isFetching = false;
-    let lastAlertAt = 0;
-    let points = loadPoints();
+    const noteBanner = document.getElementById("noteBanner");
+    const lastPollEl = document.getElementById("lastPoll");
 
     pondInput.value = activePond;
     pondBadge.textContent = `Pond: ${activePond}`;
 
-    function loadPoints() {
+    function loadCache() {
       try {
-        const raw = JSON.parse(localStorage.getItem(POINTS_STORAGE_KEY) || "[]");
-        return Array.isArray(raw) ? raw : [];
-      } catch {
-        return [];
-      }
+        const d = JSON.parse(localStorage.getItem(CACHE_KEY) || "[]");
+        return Array.isArray(d) ? d : [];
+      } catch { return []; }
     }
 
-    function savePoints() {
-      localStorage.setItem(POINTS_STORAGE_KEY, JSON.stringify(points.slice(-MAX_STORED_POINTS)));
+    function saveCache() {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(rowsCache.slice(-3000)));
     }
 
-    function toNum(v) {
+    function numOrNull(v) {
       if (v === null || v === undefined || v === "") return null;
       const n = Number(v);
       return Number.isFinite(n) ? n : null;
     }
 
-    function normalizeRow(row) {
-      if (!row || typeof row !== "object") return null;
-      const rawTs = row.timestamp ?? row.Timestamp ?? row.time ?? row.date ?? Date.now();
-      const t = typeof rawTs === "number" ? rawTs : Date.parse(rawTs);
-      const doNum = toNum(row.do ?? row.DO ?? row["DO (mg/L)"] ?? row.dissolved_oxygen);
-      const tempNum = toNum(row.temp ?? row.Temp ?? row.temperature ?? row["Temp (°C)"]);
-      const pond = String(row.pond ?? row.Pond ?? DEFAULT_POND_NAME).trim() || DEFAULT_POND_NAME;
-      if (!Number.isFinite(t) || (doNum === null && tempNum === null)) return null;
-      return { t, do: doNum, temp: tempNum, pond };
+    function parseTs(raw) {
+      if (typeof raw === "number") return raw;
+      if (!raw) return NaN;
+      const ms = Date.parse(String(raw).trim().replace(" ", "T"));
+      return Number.isFinite(ms) ? ms : Date.parse(String(raw));
     }
 
-    function mergeRows(rows) {
-      const map = new Map(points.map(p => [`${p.t}|${p.pond}`, p]));
-      for (const r of rows) {
-        const norm = normalizeRow(r);
-        if (norm) map.set(`${norm.t}|${norm.pond}`, norm);
+    function mergeRows(incoming) {
+      const map = new Map(rowsCache.map(r => [`${r.t}|${r.pond.toLowerCase()}`, r]));
+      for (const r of incoming) {
+        if (!r || typeof r !== "object") continue;
+        const t = parseTs(r.timestamp ?? r.Timestamp ?? r.time);
+        const d = numOrNull(r.do ?? r.DO ?? r["DO (mg/L)"]);
+        const temp = numOrNull(r.temp ?? r.Temp ?? r.temperature);
+        const pond = String(r.pond ?? r.Pond ?? DEFAULT_POND).trim() || DEFAULT_POND;
+        const status = String(r.status ?? r.Status ?? "").trim();
+        if (!Number.isFinite(t) || (d === null && temp === null)) continue;
+        map.set(`${t}|${pond.toLowerCase()}`, { t, do: d, temp, pond, status });
       }
-      points = Array.from(map.values()).sort((a, b) => a.t - b.t).slice(-MAX_STORED_POINTS);
-      savePoints();
+      rowsCache = Array.from(map.values()).sort((a, b) => a.t - b.t).slice(-3000);
+      saveCache();
     }
 
-    function playBeep() {
+    function beep() {
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.frequency.value = 880;
@@ -513,42 +694,44 @@
       } catch {}
     }
 
-    function checkAlert(doNum, pondLabel) {
-      if (doNum === null) return;
-      const isLow = doNum < DO_ALERT_THRESHOLD;
-      doCard.classList.toggle("alert", isLow);
-      alertBanner.style.display = isLow ? "block" : "none";
-      alertBanner.textContent = `[${pondLabel}] LOW DISSOLVED OXYGEN ALERT (${doNum.toFixed(2)} mg/L < 0.50 mg/L)`;
-
+    function applyAlertUi(doNum, pond, isTest = false) {
+      const val = Number.isFinite(doNum) ? doNum.toFixed(2) : "0.00";
+      doCard.classList.add("alert");
+      alertBanner.style.display = "block";
+      alertBanner.textContent = `${isTest ? "[TEST] " : ""}[${pond}] LOW DISSOLVED OXYGEN ALERT (${val} mg/L < 0.50 mg/L)`;
       const now = Date.now();
-      if (isLow && now - lastAlertAt >= ALERT_COOLDOWN_MS) {
+      if (isTest || now - lastAlertAt >= ALERT_COOLDOWN_MS) {
         lastAlertAt = now;
-        playBeep();
+        beep();
         if ("Notification" in window && Notification.permission === "granted") {
-          new Notification(`Low DO Alert — ${pondLabel}`, {
-            body: `DO is ${doNum.toFixed(2)} mg/L (below 0.50 mg/L)`
-          });
+          new Notification(`${isTest ? "Test " : ""}Low DO Alert — ${pond}`, { body: `DO is ${val} mg/L` });
         }
       }
     }
 
-    function createChart(canvasId) {
-      const ctx = document.getElementById(canvasId).getContext("2d");
-      return new Chart(ctx, {
+    function clearAlertUi() {
+      doCard.classList.remove("alert");
+      alertBanner.style.display = "none";
+    }
+
+    function makeChart(id, withThreshold) {
+      const datasets = [
+        { label: "DO (mg/L)", data: [], borderColor: "#0891b2", tension: 0.25, yAxisID: "y" },
+        { label: "Temp (°C)", data: [], borderColor: "#15803d", tension: 0.25, yAxisID: "y1" }
+      ];
+      if (withThreshold) {
+        datasets.push({ label: "0.50 Alert", data: [], borderColor: "#dc2626", borderDash: [5, 5], pointRadius: 0, yAxisID: "y" });
+      }
+      return new Chart(document.getElementById(id).getContext("2d"), {
         type: "line",
-        data: {
-          datasets: [
-            { label: "DO (mg/L)", data: [], borderColor: "#0891b2", backgroundColor: "rgba(8,145,178,0.12)", tension: 0.25, yAxisID: "y" },
-            { label: "Temp (°C)", data: [], borderColor: "#16a34a", backgroundColor: "rgba(22,163,74,0.10)", tension: 0.25, yAxisID: "y1" }
-          ]
-        },
+        data: { datasets },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           animation: false,
           parsing: false,
           scales: {
-            x: { type: "linear", ticks: { callback: v => new Date(v).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) } },
+            x: { type: "linear", ticks: { callback: v => new Date(v).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) } },
             y: { position: "left", min: 0, title: { display: true, text: "DO (mg/L)" } },
             y1: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "Temp (°C)" } }
           }
@@ -556,165 +739,180 @@
       });
     }
 
-    const doTempTabChart = createChart("doTempTabChart");
-    const telemetryChart = createChart("telemetryChart");
+    const liveChart = makeChart("liveChart", false);
+    const trendChart = makeChart("trendChart", true);
 
     function render() {
-      const visible = points.filter(p => !filterByPond || p.pond.toLowerCase() === activePond.toLowerCase());
-      const latest = visible[visible.length - 1] || points[points.length - 1];
+      const list = rowsCache.filter(r => !filterByPond || r.pond.toLowerCase() === activePond.toLowerCase());
+      const latest = list[list.length - 1] || rowsCache[rowsCache.length - 1];
 
       if (latest) {
         if (latest.do !== null) {
-          doVal.textContent = latest.do.toFixed(2);
-          checkAlert(latest.do, latest.pond);
+          doValEl.textContent = latest.do.toFixed(2);
+          if (!testAlertTimer) {
+            if (latest.do < DO_THRESHOLD) applyAlertUi(latest.do, latest.pond, false);
+            else clearAlertUi();
+          }
         }
-        if (latest.temp !== null) tempVal.textContent = latest.temp.toFixed(1);
-        tsVal.textContent = new Date(latest.t).toLocaleTimeString();
+        if (latest.temp !== null) tempValEl.textContent = latest.temp.toFixed(1);
+        statusText.textContent = latest.status || "OK";
+        tsValEl.textContent = new Date(latest.t).toLocaleTimeString();
       }
 
-      const cutoff = Date.now() - currentWindowMs;
-      const windowed = visible.filter(p => p.t >= cutoff);
-      const source = windowed.length ? windowed : visible.slice(-40);
+      const cutoff = Date.now() - windowMs;
+      const windowed = list.filter(r => r.t >= cutoff);
+      const pts = windowed.length ? windowed : list.slice(-50);
 
-      const doData = source.filter(p => p.do !== null).map(p => ({ x: p.t, y: p.do }));
-      const tempData = showTempSeries ? source.filter(p => p.temp !== null).map(p => ({ x: p.t, y: p.temp })) : [];
+      const doPts = pts.filter(r => r.do !== null).map(r => ({ x: r.t, y: r.do }));
+      const tempPts = showTemp ? pts.filter(r => r.temp !== null).map(r => ({ x: r.t, y: r.temp })) : [];
 
-      for (const chart of [doTempTabChart, telemetryChart]) {
-        chart.data.datasets[0].data = doData;
-        chart.data.datasets[1].data = tempData;
-        chart.data.datasets[1].hidden = !showTempSeries;
-        chart.update("none");
-      }
+      liveChart.data.datasets[0].data = doPts;
+      liveChart.data.datasets[1].data = tempPts;
+      liveChart.data.datasets[1].hidden = !showTemp;
+      liveChart.update("none");
 
-      document.getElementById("doTempChartStatus").textContent = `${source.length} live sheet pts (${activePond})`;
-      document.getElementById("chartStatus").textContent = `Cached rows: ${points.length} | Filter: ${filterByPond ? activePond : "All Ponds"}`;
+      trendChart.data.datasets[0].data = doPts;
+      trendChart.data.datasets[1].data = tempPts;
+      trendChart.data.datasets[1].hidden = !showTemp;
+      trendChart.data.datasets[2].data = pts.length >= 2
+        ? [{ x: pts[0].t, y: DO_THRESHOLD }, { x: pts[pts.length - 1].t, y: DO_THRESHOLD }]
+        : [];
+      trendChart.update("none");
+
+      document.getElementById("liveChartStatus").textContent = `${pts.length} pts shown (${filterByPond ? activePond : "All Ponds"})`;
+      document.getElementById("trendStatus").textContent = `Cached: ${rowsCache.length} rows`;
     }
 
-    async function pollSheetLive() {
-      if (pollingPaused || isFetching) return;
-      isFetching = true;
+    async function pollSheet() {
+      if (paused || busy) return;
+      busy = true;
       try {
-        const url = `${WEB_APP_URL}?pond=${encodeURIComponent(activePond)}&limit=300&_t=${Date.now()}`;
+        const pondParam = filterByPond ? activePond : "";
+        const url = `${WEB_APP_URL}?pond=${encodeURIComponent(pondParam)}&limit=300&_t=${Date.now()}`;
         const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-
-        const rows = Array.isArray(data)
-          ? data
-          : Array.isArray(data?.rows)
-            ? data.rows
-            : data?.latest
-              ? [data.latest]
-              : [];
-
+        const rows = Array.isArray(data) ? data : Array.isArray(data?.rows) ? data.rows : data?.latest ? [data.latest] : [];
         if (rows.length) mergeRows(rows);
 
-        connBadge.textContent = "Live Sheet";
-        connBadge.className = "badge online";
-        freshVal.textContent = rows.length ? "Live OK" : "No Rows";
-        syncLed.className = "tile-led";
-        lastPollText.textContent = `Poll: ${new Date().toLocaleTimeString()}`;
+        liveDot.className = "live-dot ok";
+        connText.textContent = "Live Sheet";
+        feedState.textContent = rows.length ? "Live OK" : "No Rows";
+        lastPollEl.textContent = `Poll: ${new Date().toLocaleTimeString()}`;
         render();
       } catch (err) {
-        connBadge.textContent = "Retry";
-        connBadge.className = "badge offline";
-        freshVal.textContent = "Sheet Err";
-        syncLed.className = "tile-led warn";
-        lastPollText.textContent = `Poll err: ${err.message}`;
+        liveDot.className = "live-dot err";
+        connText.textContent = "Retry";
+        feedState.textContent = "Sheet Err";
+        lastPollEl.textContent = `Err: ${err.message}`;
       } finally {
-        isFetching = false;
+        busy = false;
       }
     }
 
     async function fetchWeather() {
       try {
-        const u = `https://api.open-meteo.com/v1/forecast?latitude=${SITE_LAT}&longitude=${SITE_LON}&current=temperature_2m,wind_speed_10m&hourly=temperature_2m,precipitation_probability&timezone=auto&forecast_days=1`;
-        const j = await (await fetch(u)).json();
-        document.getElementById("wAirTemp").textContent = `${j.current?.temperature_2m ?? "--"} °C`;
-        document.getElementById("wWind").textContent = `${j.current?.wind_speed_10m ?? "--"} km/h`;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${SITE_LAT}&longitude=${SITE_LON}&current=temperature_2m,wind_speed_10m&hourly=temperature_2m,precipitation_probability&timezone=Asia%2FManila&forecast_days=1`;
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const j = await res.json();
         const probs = j.hourly?.precipitation_probability || [];
-        document.getElementById("wRainProb").textContent = `${probs[0] ?? "--"} %`;
-        document.getElementById("weatherCond").textContent = "Live Forecast";
+        const times = j.hourly?.time || [];
+        const temps = j.hourly?.temperature_2m || [];
 
-        const wrap = document.getElementById("weatherHourly");
-        wrap.innerHTML = "";
-        (j.hourly?.time || []).slice(0, 6).forEach((t, i) => {
-          const el = document.createElement("div");
-          el.className = "hour-pill";
-          el.innerHTML = `<div>${t.slice(11, 16)}</div><div><strong>${j.hourly.temperature_2m[i]}°C</strong></div><div>${probs[i] ?? 0}% rain</div>`;
-          wrap.appendChild(el);
+        document.getElementById("wAir").textContent = `${j.current?.temperature_2m ?? "--"} °C`;
+        document.getElementById("wWind").textContent = `${j.current?.wind_speed_10m ?? "--"} km/h`;
+        document.getElementById("wRain").textContent = `${probs[0] ?? "--"} %`;
+        document.getElementById("wCond").textContent = "Live Forecast";
+
+        const grid = document.getElementById("hourlyGrid");
+        grid.innerHTML = "";
+        times.slice(0, 6).forEach((t, i) => {
+          const box = document.createElement("div");
+          box.className = "hour-box";
+          box.innerHTML = `<div>${String(t).slice(11, 16)}</div><strong>${temps[i] ?? "--"}°C</strong><div>${probs[i] ?? 0}%</div>`;
+          grid.appendChild(box);
         });
+        document.getElementById("weatherMeta").textContent = `Synced ${new Date().toLocaleTimeString()}`;
       } catch {
-        document.getElementById("weatherCond").textContent = "Offline";
+        document.getElementById("wCond").textContent = "Retry";
       }
     }
 
-    // Tabs & buttons
-    document.querySelectorAll(".hmi-tab-btn").forEach(btn => {
+    document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".hmi-tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
         document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
         btn.classList.add("active");
         document.getElementById(btn.dataset.tab).classList.add("active");
         render();
+        liveChart.resize();
+        trendChart.resize();
       });
-    });
-
-    document.querySelector("[data-open-tab='tabTrend']")?.addEventListener("click", () => {
-      document.querySelector("[data-tab='tabTrend']").click();
     });
 
     document.querySelectorAll(".tf-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        currentWindowMs = Number(btn.dataset.ms) || 300000;
-        document.querySelectorAll(".tf-btn").forEach(b => b.classList.toggle("active", b.dataset.tf === btn.dataset.tf));
+        windowMs = Number(btn.dataset.ms) || 300000;
+        document.querySelectorAll(".tf-btn").forEach(b => b.classList.toggle("active", b === btn));
         render();
       });
     });
 
     document.getElementById("savePondBtn").addEventListener("click", () => {
-      activePond = (pondInput.value || DEFAULT_POND_NAME).trim() || DEFAULT_POND_NAME;
-      localStorage.setItem(POND_STORAGE_KEY, activePond);
+      activePond = (pondInput.value || DEFAULT_POND).trim() || DEFAULT_POND;
+      localStorage.setItem(POND_KEY, activePond);
       pondBadge.textContent = `Pond: ${activePond}`;
-      pollSheetLive();
+      pollSheet();
     });
 
-    document.getElementById("syncNowBtn").addEventListener("click", pollSheetLive);
-    document.getElementById("reloadHistoryBtn").addEventListener("click", pollSheetLive);
-    document.getElementById("refreshWeatherBtn").addEventListener("click", fetchWeather);
+    document.getElementById("pollNowBtn").addEventListener("click", pollSheet);
+    document.getElementById("weatherBtn").addEventListener("click", fetchWeather);
+
+    document.getElementById("testAlertBtn").addEventListener("click", async () => {
+      if ("Notification" in window && Notification.permission === "default") {
+        await Notification.requestPermission().catch(() => {});
+      }
+      clearTimeout(testAlertTimer);
+      applyAlertUi(0.32, activePond, true);
+      testAlertTimer = setTimeout(() => {
+        testAlertTimer = null;
+        render();
+      }, 8000);
+    });
 
     document.getElementById("filterPondBtn").addEventListener("click", e => {
       filterByPond = !filterByPond;
-      e.target.classList.toggle("active-toggle", filterByPond);
+      e.target.classList.toggle("active", filterByPond);
       e.target.textContent = filterByPond ? "Pond Only" : "All Ponds";
+      pollSheet();
+    });
+
+    document.getElementById("toggleTempBtn").addEventListener("click", e => {
+      showTemp = !showTemp;
+      e.target.textContent = showTemp ? "Hide Temp" : "Show Temp";
       render();
     });
 
-    document.getElementById("toggleSeriesBtn").addEventListener("click", e => {
-      showTempSeries = !showTempSeries;
-      e.target.textContent = showTempSeries ? "DO Only" : "Show Temp";
+    document.getElementById("clearCacheBtn").addEventListener("click", () => {
+      rowsCache = [];
+      saveCache();
       render();
     });
 
-    document.getElementById("clearChartBtn").addEventListener("click", () => {
-      points = [];
-      savePoints();
-      render();
+    const note = msg => { noteBanner.textContent = msg; noteBanner.style.display = "block"; };
+    document.getElementById("railEsp").addEventListener("click", () => note("ESP32 3.3V active, logging to Google Sheet."));
+    document.getElementById("railMax").addEventListener("click", () => note("MAX3232 serial bridge operational."));
+    document.getElementById("railPwr").addEventListener("click", () => note("9V DC power supply verified at 9.33V."));
+
+    const railPause = document.getElementById("railPause");
+    railPause.addEventListener("click", () => {
+      paused = !paused;
+      railPause.className = paused ? "rail-btn paused" : "rail-btn";
+      railPause.textContent = paused ? "PAUSED POLL" : "LIVE POLL: 5S";
+      if (!paused) pollSheet();
     });
 
-    const showNote = msg => { statusBanner.textContent = msg; statusBanner.style.display = "block"; };
-    document.getElementById("railEspBtn").addEventListener("click", () => showNote("ESP32 3.3V: active, logging to Google Sheet via Apps Script."));
-    document.getElementById("railMaxBtn").addEventListener("click", () => showNote("MAX3232: operational, reading Lutron DO-5510 serial output."));
-    document.getElementById("railPwrBtn").addEventListener("click", () => showNote("9V DC adapter verified at 9.33V."));
-
-    railPauseBtn.addEventListener("click", () => {
-      pollingPaused = !pollingPaused;
-      railPauseBtn.className = pollingPaused ? "rail-slot paused" : "rail-slot ok";
-      railPauseBtn.innerHTML = pollingPaused ? "PAUSED<br/>POLL" : "LIVE<br/>5S";
-      if (!pollingPaused) pollSheetLive();
-    });
-
-    // PWA install & Service Worker
     let deferredPrompt = null;
     const installBtn = document.getElementById("installBtn");
     window.addEventListener("beforeinstallprompt", e => {
@@ -737,9 +935,9 @@
     }
 
     render();
-    pollSheetLive();
+    pollSheet();
     fetchWeather();
-    setInterval(pollSheetLive, LIVE_POLL_MS);
+    setInterval(pollSheet, POLL_MS);
     setInterval(fetchWeather, 900000);
   </script>
 </body>
