@@ -366,18 +366,22 @@
     .pond-group {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       flex: 1;
-      min-width: 230px;
+      min-width: 220px;
     }
 
-    .pond-input {
+    .pond-select {
       flex: 1;
-      padding: 6px 10px;
+      max-width: 280px;
+      padding: 7px 10px;
       border-radius: 8px;
       border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text);
       font-size: 0.82rem;
       font-weight: 700;
+      cursor: pointer;
     }
 
     .weather-card {
@@ -474,7 +478,7 @@
         <button type="button" class="tab-btn" data-tab="tabPlanned">pH &amp; Salinity</button>
       </div>
       <div class="topbar-right">
-        <span id="pondBadge" class="pill">Pond: DEV - ATB</span>
+        <span id="pondBadge" class="pill">Pond: ALL PONDS</span>
         <span id="liveDot" class="live-dot"><i></i><span id="connText">Syncing</span></span>
       </div>
     </header>
@@ -493,7 +497,7 @@
           </div>
         </section>
 
-        <div id="alertBanner" class="alert-banner">[DEV - ATB] LOW DISSOLVED OXYGEN ALERT (&lt; 0.50 mg/L)</div>
+        <div id="alertBanner" class="alert-banner">LOW DISSOLVED OXYGEN ALERT (&lt; 0.50 mg/L)</div>
         <div id="noteBanner" class="note-banner"></div>
 
         <section id="tabTelemetry" class="tab-pane active">
@@ -534,9 +538,10 @@
 
           <div class="controls-bar">
             <div class="pond-group">
-              <label for="pondInput" style="font-size:0.76rem;font-weight:800;color:#0e7490;">Pond:</label>
-              <input id="pondInput" class="pond-input" type="text" value="DEV - ATB" maxlength="40" />
-              <button id="savePondBtn" type="button" class="btn active">Save</button>
+              <label for="pondSelect" style="font-size:0.76rem;font-weight:800;color:#0e7490;">Pond:</label>
+              <select id="pondSelect" class="pond-select" aria-label="Select Pond from Google Sheet">
+                <option value="">ALL PONDS</option>
+              </select>
             </div>
             <div class="btn-row">
               <button id="installBtn" type="button" class="btn active">Install App</button>
@@ -552,7 +557,7 @@
             <div class="panel-head">
               <span class="panel-title">Trend &amp; 0.50 mg/L Threshold</span>
               <div class="btn-row">
-                <button id="filterPondBtn" type="button" class="btn active">Pond Only</button>
+                <button id="filterPondBtn" type="button" class="btn">All Ponds</button>
                 <button id="toggleTempBtn" type="button" class="btn">Hide Temp</button>
                 <button id="clearCacheBtn" type="button" class="btn">Clear Cache</button>
               </div>
@@ -595,7 +600,7 @@
     </div>
 
     <footer class="footer">
-      <span>DEV - ATB • Direct Google Sheet Polling</span>
+      <span id="footerPond">Sheet Pond Selection • Direct Google Sheet Polling</span>
       <span id="lastPoll">Poll: --</span>
     </footer>
   </div>
@@ -605,15 +610,14 @@
     const POLL_MS = 5000;
     const SITE_LAT = 6.1011;
     const SITE_LON = 125.2875;
-    const DEFAULT_POND = "DEV - ATB";
     const DO_THRESHOLD = 0.50;
     const ALERT_COOLDOWN_MS = 60000;
     const CACHE_MAX_AGE_MS = 86400000;
-    const POND_KEY = "do5510_pond_v2";
+    const POND_KEY = "do5510_pond_v3";
     const CACHE_KEY = "do5510_rows_v2";
 
-    let activePond = (localStorage.getItem(POND_KEY) || DEFAULT_POND).trim() || DEFAULT_POND;
-    let filterByPond = true;
+    let activePond = (localStorage.getItem(POND_KEY) || "").trim();
+    let filterByPond = Boolean(activePond);
     let showTemp = true;
     let windowMs = 300000;
     let paused = false;
@@ -622,8 +626,10 @@
     let testAlertTimer = null;
     let rowsCache = loadCache();
 
-    const pondInput = document.getElementById("pondInput");
+    const pondSelect = document.getElementById("pondSelect");
     const pondBadge = document.getElementById("pondBadge");
+    const footerPond = document.getElementById("footerPond");
+    const filterPondBtn = document.getElementById("filterPondBtn");
     const liveDot = document.getElementById("liveDot");
     const connText = document.getElementById("connText");
     const feedState = document.getElementById("feedState");
@@ -636,8 +642,39 @@
     const noteBanner = document.getElementById("noteBanner");
     const lastPollEl = document.getElementById("lastPoll");
 
-    pondInput.value = activePond;
-    pondBadge.textContent = `Pond: ${activePond}`;
+    function updatePondUi() {
+      const label = (filterByPond && activePond) ? activePond : "ALL PONDS";
+      pondBadge.textContent = `Pond: ${label}`;
+      footerPond.textContent = `${label} • Direct Google Sheet Polling`;
+      filterPondBtn.classList.toggle("active", filterByPond && Boolean(activePond));
+      filterPondBtn.textContent = (filterByPond && activePond) ? "Pond Only" : "All Ponds";
+    }
+
+    function syncPondOptions(extraPonds = []) {
+      const names = new Map();
+      for (const r of rowsCache) {
+        const p = String(r?.pond || "").trim();
+        if (p) names.set(p.toLowerCase(), p);
+      }
+      for (const p of extraPonds) {
+        const clean = String(p || "").trim();
+        if (clean) names.set(clean.toLowerCase(), clean);
+      }
+      if (activePond) {
+        names.set(activePond.toLowerCase(), activePond);
+      }
+
+      const sorted = Array.from(names.values()).sort((a, b) => a.localeCompare(b));
+      pondSelect.innerHTML = `<option value="">ALL PONDS</option>`;
+      for (const p of sorted) {
+        const opt = document.createElement("option");
+        opt.value = p;
+        opt.textContent = p;
+        pondSelect.appendChild(opt);
+      }
+      pondSelect.value = (filterByPond && activePond) ? activePond : "";
+      updatePondUi();
+    }
 
     function loadCache() {
       try {
@@ -674,17 +711,17 @@
         const t = parseTs(r.timestamp ?? r.Timestamp ?? r.time);
         const d = numOrNull(r.do ?? r.DO ?? r["DO (mg/L)"]);
         const temp = numOrNull(r.temp ?? r.Temp ?? r.temperature);
-        const pond = String(r.pond ?? r.Pond ?? DEFAULT_POND).trim() || DEFAULT_POND;
+        const pond = String(r.pond ?? r.Pond ?? "").trim();
         const status = String(r.status ?? r.Status ?? "").trim();
         if (!Number.isFinite(t) || (d === null && temp === null)) continue;
-        normalized.push({ t, do: d, temp, pond, status });
+        normalized.push({ t, do: d, temp, pond: pond || "UNASSIGNED", status });
       }
       return normalized;
     }
 
     function mergeRows(incoming, replaceScopedPond = false) {
       const fresh = normalizeRows(incoming);
-      const base = replaceScopedPond && filterByPond
+      const base = (replaceScopedPond && filterByPond && activePond)
         ? rowsCache.filter(r => r.pond.toLowerCase() !== activePond.toLowerCase())
         : rowsCache;
 
@@ -694,6 +731,7 @@
       }
       rowsCache = Array.from(map.values()).sort((a, b) => a.t - b.t).slice(-3000);
       saveCache();
+      syncPondOptions(fresh.map(r => r.pond));
     }
 
     function beep() {
@@ -714,15 +752,16 @@
 
     function applyAlertUi(doNum, pond, isTest = false) {
       const val = Number.isFinite(doNum) ? doNum.toFixed(2) : "0.00";
+      const pondLabel = pond || "ALL PONDS";
       doCard.classList.add("alert");
       alertBanner.style.display = "block";
-      alertBanner.textContent = `${isTest ? "[TEST] " : ""}[${pond}] LOW DISSOLVED OXYGEN ALERT (${val} mg/L < 0.50 mg/L)`;
+      alertBanner.textContent = `${isTest ? "[TEST] " : ""}[${pondLabel}] LOW DISSOLVED OXYGEN ALERT (${val} mg/L < 0.50 mg/L)`;
       const now = Date.now();
       if (isTest || now - lastAlertAt >= ALERT_COOLDOWN_MS) {
         lastAlertAt = now;
         beep();
         if ("Notification" in window && Notification.permission === "granted") {
-          new Notification(`${isTest ? "Test " : ""}Low DO Alert — ${pond}`, { body: `DO is ${val} mg/L` });
+          new Notification(`${isTest ? "Test " : ""}Low DO Alert — ${pondLabel}`, { body: `DO is ${val} mg/L` });
         }
       }
     }
@@ -761,8 +800,10 @@
     const trendChart = makeChart("trendChart", true);
 
     function render() {
-      const list = rowsCache.filter(r => !filterByPond || r.pond.toLowerCase() === activePond.toLowerCase());
-      const latest = list[list.length - 1] || rowsCache[rowsCache.length - 1];
+      const scoped = (filterByPond && activePond)
+        ? rowsCache.filter(r => r.pond.toLowerCase() === activePond.toLowerCase())
+        : rowsCache;
+      const latest = scoped[scoped.length - 1];
 
       if (latest) {
         if (latest.do !== null) {
@@ -784,8 +825,8 @@
       }
 
       const cutoff = Date.now() - windowMs;
-      const windowed = list.filter(r => r.t >= cutoff);
-      const pts = windowed.length ? windowed : list.slice(-50);
+      const windowed = scoped.filter(r => r.t >= cutoff);
+      const pts = windowed.length ? windowed : scoped.slice(-50);
 
       const doPts = pts.filter(r => r.do !== null).map(r => ({ x: r.t, y: r.do }));
       const tempPts = showTemp ? pts.filter(r => r.temp !== null).map(r => ({ x: r.t, y: r.temp })) : [];
@@ -803,7 +844,8 @@
         : [];
       trendChart.update("none");
 
-      document.getElementById("liveChartStatus").textContent = `${pts.length} pts shown (${filterByPond ? activePond : "All Ponds"})`;
+      const scopeLabel = (filterByPond && activePond) ? activePond : "All Ponds";
+      document.getElementById("liveChartStatus").textContent = `${pts.length} pts shown (${scopeLabel})`;
       document.getElementById("trendStatus").textContent = `Cached: ${rowsCache.length} rows`;
     }
 
@@ -811,13 +853,17 @@
       if (paused || busy) return;
       busy = true;
       try {
-        const pondParam = filterByPond ? activePond : "";
+        const pondParam = (filterByPond && activePond) ? activePond : "";
         const url = `${WEB_APP_URL}?pond=${encodeURIComponent(pondParam)}&limit=300&_t=${Date.now()}`;
         const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         const rows = Array.isArray(data) ? data : Array.isArray(data?.rows) ? data.rows : data?.latest ? [data.latest] : [];
-        if (rows.length) mergeRows(rows, filterByPond);
+        if (rows.length) {
+          mergeRows(rows, Boolean(pondParam));
+        } else {
+          syncPondOptions();
+        }
 
         liveDot.className = "live-dot ok";
         connText.textContent = "Live Sheet";
@@ -883,12 +929,14 @@
       });
     });
 
-    document.getElementById("savePondBtn").addEventListener("click", () => {
-      activePond = (pondInput.value || DEFAULT_POND).trim() || DEFAULT_POND;
+    pondSelect.addEventListener("change", () => {
+      activePond = pondSelect.value.trim();
+      filterByPond = Boolean(activePond);
       localStorage.setItem(POND_KEY, activePond);
-      pondBadge.textContent = `Pond: ${activePond}`;
+      updatePondUi();
       clearTimeout(testAlertTimer);
       testAlertTimer = null;
+      render();
       pollSheet();
     });
 
@@ -900,17 +948,27 @@
         await Notification.requestPermission().catch(() => {});
       }
       clearTimeout(testAlertTimer);
-      applyAlertUi(0.32, activePond, true);
+      applyAlertUi(0.32, activePond || "ALL PONDS", true);
       testAlertTimer = setTimeout(() => {
         testAlertTimer = null;
         render();
       }, 8000);
     });
 
-    document.getElementById("filterPondBtn").addEventListener("click", e => {
-      filterByPond = !filterByPond;
-      e.target.classList.toggle("active", filterByPond);
-      e.target.textContent = filterByPond ? "Pond Only" : "All Ponds";
+    filterPondBtn.addEventListener("click", () => {
+      if (!activePond) {
+        const firstPond = Array.from(pondSelect.options).find(o => o.value);
+        if (!firstPond) return;
+        activePond = firstPond.value;
+        localStorage.setItem(POND_KEY, activePond);
+        pondSelect.value = activePond;
+        filterByPond = true;
+      } else {
+        filterByPond = !filterByPond;
+        pondSelect.value = filterByPond ? activePond : "";
+      }
+      updatePondUi();
+      render();
       pollSheet();
     });
 
@@ -926,6 +984,7 @@
       rowsCache = [];
       saveCache();
       clearAlertUi();
+      syncPondOptions();
       render();
       pollSheet();
     });
@@ -964,6 +1023,7 @@
       });
     }
 
+    syncPondOptions();
     render();
     pollSheet();
     fetchWeather();
